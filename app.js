@@ -86,7 +86,7 @@
   $('signout').addEventListener('click', function () {
     store.set('iw.name', null);
     store.set('iw.token', null);
-    store.set('iw.cache', null);
+    store.set(CACHE, null);
     $('grid').innerHTML = '';
     show();
   });
@@ -110,9 +110,6 @@
     return r.html_url;
   }
 
-  function prettyName(n) {
-    return n.replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
-  }
 
   function fetchAll() {
     var headers = { Accept: 'application/vnd.github+json' };
@@ -136,10 +133,14 @@
     return page(1);
   }
 
+  var CACHE = 'iw.cache.v2';
+  store.set('iw.cache', null); // old cache held prettified names
+  var LOGOS = {};
+  Object.keys(C.logos || {}).forEach(function (k) { LOGOS[norm(k)] = C.logos[k]; });
   var repos = [];
 
   function load() {
-    var cached = store.get('iw.cache');
+    var cached = store.get(CACHE);
     if (cached) {
       try { repos = JSON.parse(cached).repos; render(); } catch (e) {}
     }
@@ -151,7 +152,7 @@
         .map(function (r) {
           return {
             name: r.name,
-            title: prettyName(r.name),
+            title: r.name,
             desc: r.description || '',
             lang: r.language || '',
             updated: r.pushed_at,
@@ -159,7 +160,7 @@
             link: linkFor(r),
           };
         });
-      store.set('iw.cache', JSON.stringify({ at: Date.now(), repos: repos }));
+      store.set(CACHE, JSON.stringify({ at: Date.now(), repos: repos }));
       render();
     }).catch(function (e) {
       if (repos.length) {
@@ -185,13 +186,14 @@
     for (var i = 0; i < 6; i++) {
       var d = document.createElement('div');
       d.className = 'tile skel';
+      d.style.setProperty('--i', i);
       g.appendChild(d);
     }
   }
 
   function initials(t) {
-    var w = t.split(' ').filter(Boolean);
-    return (w.length > 1 ? w[0][0] + w[1][0] : t.slice(0, 2)).toUpperCase();
+    var caps = t.replace(/[^A-Z]/g, '');
+    return (caps.length >= 2 ? caps.slice(0, 2) : t.slice(0, 2)).toUpperCase();
   }
 
   function rel(iso) {
@@ -201,6 +203,10 @@
     if (d < 30) return Math.floor(d) + ' days ago';
     if (d < 365) return Math.floor(d / 30) + ' mo ago';
     return Math.floor(d / 365) + ' yr ago';
+  }
+
+  function host(u) {
+    try { var x = new URL(u); return x.host + x.pathname.replace(/\/$/, ''); } catch (e) { return ''; }
   }
 
   function el(tag, cls, text) {
@@ -218,24 +224,44 @@
 
     var g = $('grid');
     g.innerHTML = '';
-    linked.forEach(function (r) {
+    linked.forEach(function (r, i) {
       var a = el('a', 'tile');
       a.href = r.link;
       a.target = '_blank';
       a.rel = 'noopener';
+      a.style.setProperty('--i', Math.min(i, 12));
       a.setAttribute('aria-label', r.title + (r.desc ? ' — ' + r.desc : ''));
-      var top = el('div', 'tile-top');
-      top.appendChild(el('span', 'glyph', initials(r.title)));
-      var arrow = el('span', 'arrow');
-      arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
-      top.appendChild(arrow);
-      a.appendChild(top);
-      a.appendChild(el('h3', 'tile-title', r.title));
+
+      var head = el('div', 'tile-head');
+      var icon = el('span', 'icon');
+      var src = LOGOS[norm(r.name)];
+      if (src) {
+        var img = el('img');
+        img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.onerror = function () { icon.textContent = initials(r.title); icon.classList.add('icon-text'); };
+        icon.appendChild(img);
+      } else {
+        icon.textContent = initials(r.title);
+        icon.classList.add('icon-text');
+      }
+      head.appendChild(icon);
+      var name = el('div', 'tile-name');
+      name.appendChild(el('h3', 'tile-title', r.title));
+      name.appendChild(el('span', 'tile-host', host(r.link)));
+      head.appendChild(name);
+      a.appendChild(head);
+
       a.appendChild(el('p', 'tile-desc', r.desc || 'No description yet.'));
+
+      var foot = el('div', 'tile-foot');
       var meta = el('div', 'tile-meta');
       if (r.lang) meta.appendChild(el('span', 'chip', r.lang));
       meta.appendChild(el('span', null, 'Updated ' + rel(r.updated)));
-      a.appendChild(meta);
+      foot.appendChild(meta);
+      var open = el('span', 'open', 'Open');
+      open.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>');
+      foot.appendChild(open);
+      a.appendChild(foot);
       g.appendChild(a);
     });
 
