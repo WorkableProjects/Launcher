@@ -7,7 +7,7 @@ window.LAUNCHER_CONFIG = {
   launcherRepo: 'Launcher',
 
   // Repos that never get a link (matched case-insensitively, spaces/dashes/underscores ignored).
-  noLink: ['BloodDrive26'],
+  noLink: [],
 
   // Optional per-repo link overrides: { 'RepoName': 'https://…' }
   links: {},
