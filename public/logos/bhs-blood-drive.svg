@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t d"><title id="t">BHS Blood Drive</title><desc id="d">BHS Blood Drive app icon: a blood drop with a medical cross.</desc>
+<rect width="512" height="512" rx="115" fill="#B3122E"/>
+<path fill="#FFFFFF" d="M256 92c-58 78-124 156-124 222a124 124 0 0 0 248 0c0-66-66-144-124-222z"/>
+<path fill="#B3122E" d="M236 252h40v44h44v40h-44v44h-40v-44h-44v-40h44z"/>
+</svg>
