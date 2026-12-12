@@ -196,13 +196,13 @@ The four layer SVGs must share one artboard so they line up when stacked. Fonts 
 - The outline keeps its current proportion to the W. Check the icon at 16, 32, 128 and 512 px before sending. At 16 px the W's shape must still read.
 
 ### 6.3 Background colours (the ground behind the W)
-Set these inside Icon Composer, one per appearance. Use plain grounds. Do **not** use pink or cyan, because they hide that colour's stripe. Do **not** use a pink-to-cyan gradient, which passes through purple and grey.
+Set these inside Icon Composer, one per appearance. There are three: Default, Dark and Mono. Use plain grounds. Do **not** use pink or cyan, because they hide that colour's stripe. Do **not** use a pink-to-cyan gradient, which passes through purple and grey.
 
 | Appearance | Top | Bottom | Layer notes |
 |---|---|---|---|
 | **Default** | `#ffffff` | `#e4e4e4` | All four layers as drawn. Optional: bottom `#d9f7f8` (pale cyan) for a hint of brand. Not deeper. |
 | **Dark** | `#222222` | `#000000` | Set the black outline and the black shadow layer to white or light grey (`#ffffff`), or they disappear into the ground. Pink and cyan stripes unchanged. |
-| **Light** (Clear and Tinted Light) | `#ffffff` | `#d0d0d0` | The system tints this version, so only silhouette and contrast carry over. Keep the black outline strong. |
+| **Mono** | `#ffffff` | `#d0d0d0` | One-colour version that the system tints. Use greys only, and keep each layer a different grey so none merge: face `#ffffff`, outline `#000000`, black shadow `#000000`, pink stripe `#5a5a5a`, cyan stripe `#9a9a9a`. Pink and cyan are close in brightness, so they need different greys. |
 
 Gradients run top to bottom, subtle, one hue, light to dark.
 
