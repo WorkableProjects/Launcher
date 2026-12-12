@@ -179,36 +179,39 @@ You export these from Icon Composer, which gives PNGs. Put them in `branding/`. 
 
 | File | Used for | Size and format |
 |---|---|---|
-| `branding/Default.png` | The app icon (Dock, Finder, DMG). The build turns it into the `.icns`. | 1024 x 1024 PNG, sRGB |
-| `branding/Dark.png` | Dock icon while macOS is in dark mode (the app swaps it at runtime) | 1024 x 1024 PNG, sRGB |
-| `branding/Mono.png` | Dock icon when Settings > Icon is set to Mono | 1024 x 1024 PNG, sRGB |
+| `branding/Default.png` | The app icon (Dock, Finder, DMG). The build turns it into the `.icns`. | 1024 x 1024 PNG (Display P3, as Icon Composer exports it) |
+| `branding/Dark.png` | Dock icon while macOS is in dark mode (the app swaps it at runtime) | 1024 x 1024 PNG (Display P3, as Icon Composer exports it) |
+| `branding/Mono.png` | Dock icon when Settings > Icon is set to Mono | 1024 x 1024 PNG (Display P3, as Icon Composer exports it) |
 | `branding/w-mark.png` (optional) | The W alone, used by the intro animation, tab strip and empty states | PNG with a transparent background, at least 1024 px wide |
 | `branding/tray/trayTemplate.png` and `trayTemplate@2x.png` (optional) | Menu bar icon | 18 x 18 and 36 x 36, black on transparent |
 | `branding/dmg-background.png` (optional) | DMG window background | 1320 x 800 |
 
-- Export the three icons at full size with the macOS icon shape's margins as Icon Composer gives them. The build does not resize, mask or recolour them.
+- The three supplied icons are the rounded square filling the whole 1024 x 1024 canvas, with transparent corners. 16-bit colour and the Display P3 profile are fine; leave them as exported. The build never recolours or redraws them. It only scales and centres them (section 6.4).
 - If `w-mark.png` is missing, the intro uses `Default.png`. If the tray files are missing, the menu bar shows the placeholder.
 - The three icons need no transparency rules beyond what Icon Composer exports.
 
-**Layout inside the 1024 x 1024 canvas**
-- The whole layered W, shadows included, fits inside a centred box of about 820 x 820 px (80%), leaving about 100 px of margin on each side.
-- Centre it by its visual bounds including the stripes, not by the face alone.
-- Check the icon at 16, 32, 128 and 512 px before sending. At 16 px the W's shape must still read.
+**Layout inside the icon**
+- As supplied, the W with its stripes spans about 94% of the icon's width, so the tips sit close to the edge of the rounded square (the left tip nearly touches it). That is your call and it reads well at small sizes. If the tips ever look clipped (macOS applies its own masking), re-export with the W at about 85% of the width.
+- Check the icon at 16, 32, 128 and 512 px before final. At 16 px the W's shape must still read.
 
-### 6.3 Background colours (the ground behind the W)
-Set these inside Icon Composer, one per appearance. There are three: Default, Dark and Mono. Use plain grounds. Do **not** use pink or cyan, because they hide that colour's stripe. Do **not** use a pink-to-cyan gradient, which passes through purple and grey.
+### 6.3 Colours per type (as supplied)
+Sampled from the three supplied files. The icons are lit by Liquid Glass, so the rendered stripes are slightly darker and softer than the brand tokens (the pink renders about `#e0339c`, not `#ff009d`). Do not colour-correct them to match the tokens.
 
-| Appearance | Top | Bottom | Layer notes |
-|---|---|---|---|
-| **Default** | `#ffffff` | `#e4e4e4` | All four layers as drawn. Optional: bottom `#d9f7f8` (pale cyan) for a hint of brand. Not deeper. |
-| **Dark** | `#222222` | `#000000` | Set the black outline and the black shadow layer to white or light grey (`#ffffff`), or they disappear into the ground. Pink and cyan stripes unchanged. |
-| **Mono** | `#ffffff` | `#d0d0d0` | One-colour version that the system tints. Use greys only, and keep each layer a different grey so none merge: face `#ffffff`, outline `#000000`, black shadow `#000000`, pink stripe `#5a5a5a`, cyan stripe `#9a9a9a`. Pink and cyan are close in brightness, so they need different greys. |
+| Type | Ground | Face | Pink stripe | Cyan stripe | Outline and shadow |
+|---|---|---|---|---|---|
+| **Default** | Top to bottom gradient: cyan `#6dffff`, through blue about `#699cea`, to pink-violet `#d768e2` | white, about `#f5fafd` | about `#e0339c` | light cyan, close to the Dark file's | black |
+| **Dark** | Near-black gradient `#222222` at the top to `#000000` at the bottom | white, about `#f4f4f4` | about `#db2f8d` | about `#79ced5` | black, merging into the ground |
+| **Mono** | Flat grey `#808080` (about `#919191` along the bottom edge) | white, about `#f7f7f7` | light grey, about `#9f9f9f` | lighter grey, about `#d4d4d4` | outline darker grey, about `#5b5b5b` |
 
-Gradients run top to bottom, subtle, one hue, light to dark.
+Rules for each type:
+- **Default** is the only icon with a colour ground. The cyan-to-pink blend passes through blue and violet on purpose. That violet belongs to the icon only. The app's own screens never use violet.
+- **Dark** keeps a near-black ground, never mid grey. The black outline and shadow stay black and disappear into the ground. The white face and the two stripes carry the shape.
+- **Mono** has no hue: every pixel is a pure grey. The face, the two stripes and the ground stay clearly different greys, so no layer merges into another when the system tints it.
+- Anything in the app drawn next to the icon (the intro, About screen, settings) uses the design-system tokens, not the sampled values above.
 
 ### 6.4 What the build does with it
-- `Default.png` becomes the app icon. The build generates the `.icns` (all sizes) from it. The DMG volume icon uses it too.
-- At runtime, the app sets the Dock icon from `Dark.png` when macOS is in dark mode, and from `Mono.png` when you choose Mono in Settings. These are normal in-app image swaps. Note that macOS shows the icon file inside the app bundle in Finder and when the app is closed, which is `Default.png`.
+- `Default.png` becomes the app icon. The icons as supplied fill the whole canvas, which would look larger than other Dock icons. So the build scales each PNG so the rounded square is 824 x 824 px, centred on a transparent 1024 x 1024 canvas (the standard macOS icon grid), then generates the `.icns` (all sizes). Scaling and centring only: no recolouring, no redrawing. This is checked on a real Mac. If you re-export already padded, tell me and the step is skipped. The DMG volume icon uses the same result.
+- At runtime, the app sets the Dock icon from `Dark.png` when macOS is in dark mode, and from `Mono.png` when you choose Mono in Settings. These are normal in-app image swaps and get the same scaling and centring. Note that macOS shows the icon file inside the app bundle in Finder and when the app is closed, which is `Default.png`.
 - Until the files arrive, the build uses a **clearly named placeholder**: the existing `assets/logo-pink.png` on the standard icon shape, with no changes to the mark. The placeholder is marked in a file name and a comment so it is never taken for the final icon.
 - If a required file is missing or the wrong size, the build stops with a message naming the file and the size it expected. It never guesses or resizes silently.
 
