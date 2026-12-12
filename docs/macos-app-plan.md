@@ -131,7 +131,7 @@ The app may become a daily tool, so the intro has to earn its place the first ti
 Built around the Workable W mark and the design system's four colours. All of it is vector (SVG) and CSS, no video.
 
 1. **Blank (0 to 0.4 s).** Window opens on the current auto theme's surface colour. Nothing else.
-2. **The W is built (0.4 to 1.8 s).** The layers appear back to front: black shadow, cyan stripe, pink stripe, then the white face with its black outline. Each wipes in along the W's own slope.
+2. **The W appears (0.4 to 1.8 s).** The W wipes in along its own slope, from the lower left to the upper right, as one image.
 3. **The ground changes (1.8 to 3.2 s).** The surface behind the mark steps through the four themes: white, cyan, pink, black. The mark itself stays as drawn. It lands on whichever theme matches the time of day.
 4. **The name (3.2 to 4.2 s).** "Itz Workable" sets in beside the mark in Space Grotesk, then "It works." beneath it, the headline already used on the frontend's sign-in.
 5. **The first question (4.2 s onward).** The mark and wordmark shrink up into the title bar position, and the name field slides in: "Your name". On submit, the greeting appears and the home tiles enter with the same 45 ms stagger the frontend already uses.
@@ -139,7 +139,7 @@ Built around the Workable W mark and the design system's four colours. All of it
 The name step is the only part that waits for the user.
 
 ### 5.3 Welcome back (about 2.5 s)
-1. The mark appears at centre, layers building in about 0.6 s.
+1. The mark appears at centre, wiping in over about 0.6 s.
 2. "Good morning, <name>" (the existing greeting logic) sets in underneath.
 3. The mark moves into the title bar, the home tiles stagger in.
 
@@ -147,7 +147,7 @@ The name step is the only part that waits for the user.
 The mark fades up for 0.3 s, then moves to the title bar while the tiles enter. No greeting, no wordmark.
 
 ### 5.5 Build notes
-- The mark is `branding/w-mark.svg` (and its layers in `branding/source/`), supplied by you (section 6), never redrawn. The intro animates those layers. Until the files arrive, the build uses the existing `assets/logo-*.png` as a stand-in.
+- The mark is `branding/w-mark.png` (or `Default.png` if that is missing), supplied by you (section 6), never redrawn. The intro animates it as one image. Until the files arrive, the build uses the existing `assets/logo-*.png` as a stand-in.
 - Animation is CSS and the Web Animations API. No animation library.
 - Timings are constants in one file, so the sequence is easy to tune.
 - Verified by recording frames in Electron under a virtual display, checking that skip works at every step and that reduced motion shows the simple version.
@@ -175,25 +175,25 @@ Brand colours (exact):
 | White | `#ffffff` |
 
 ### 6.2 Files you supply
-Everything goes in `branding/`. Names must match exactly, because the build looks for them.
+You export these from Icon Composer, which gives PNGs. Put them in `branding/`. Names must match exactly, because the build looks for them. Agents never draw or edit them.
 
-| File | What it is | Size and format |
+| File | Used for | Size and format |
 |---|---|---|
-| `branding/AppIcon.icon` | The Icon Composer document. **This is the main file.** | Icon Composer canvas, 1024 x 1024 |
-| `branding/source/w-black.svg` | Layer 1, black shadow | Vector SVG, same 1024 x 1024 artboard as the others |
-| `branding/source/w-cyan.svg` | Layer 2, cyan stripe | Vector SVG, same artboard |
-| `branding/source/w-pink.svg` | Layer 3, pink stripe | Vector SVG, same artboard |
-| `branding/source/w-face.svg` | Layer 4, white W with black outline | Vector SVG, same artboard |
-| `branding/w-mark.svg` | The full layered W flattened to one image. Used by the intro animation, tab strip and empty states. | Vector SVG, transparent background |
-| `branding/w-mono.svg` | The W silhouette in one colour (black), no stripes or outline. Used for the menu bar. | Vector SVG, transparent background |
-| `branding/AppIcon-1024.png` | **Fallback only**, exported from Icon Composer | 1024 x 1024 PNG, sRGB, no transparency |
+| `branding/Default.png` | The app icon (Dock, Finder, DMG). The build turns it into the `.icns`. | 1024 x 1024 PNG, sRGB |
+| `branding/Dark.png` | Dock icon while macOS is in dark mode (the app swaps it at runtime) | 1024 x 1024 PNG, sRGB |
+| `branding/Mono.png` | Dock icon when Settings > Icon is set to Mono | 1024 x 1024 PNG, sRGB |
+| `branding/w-mark.png` (optional) | The W alone, used by the intro animation, tab strip and empty states | PNG with a transparent background, at least 1024 px wide |
+| `branding/tray/trayTemplate.png` and `trayTemplate@2x.png` (optional) | Menu bar icon | 18 x 18 and 36 x 36, black on transparent |
+| `branding/dmg-background.png` (optional) | DMG window background | 1320 x 800 |
 
-The four layer SVGs must share one artboard so they line up when stacked. Fonts are not involved, so nothing needs outlining.
+- Export the three icons at full size with the macOS icon shape's margins as Icon Composer gives them. The build does not resize, mask or recolour them.
+- If `w-mark.png` is missing, the intro uses `Default.png`. If the tray files are missing, the menu bar shows the placeholder.
+- The three icons need no transparency rules beyond what Icon Composer exports.
 
 **Layout inside the 1024 x 1024 canvas**
 - The whole layered W, shadows included, fits inside a centred box of about 820 x 820 px (80%), leaving about 100 px of margin on each side.
 - Centre it by its visual bounds including the stripes, not by the face alone.
-- The outline keeps its current proportion to the W. Check the icon at 16, 32, 128 and 512 px before sending. At 16 px the W's shape must still read.
+- Check the icon at 16, 32, 128 and 512 px before sending. At 16 px the W's shape must still read.
 
 ### 6.3 Background colours (the ground behind the W)
 Set these inside Icon Composer, one per appearance. There are three: Default, Dark and Mono. Use plain grounds. Do **not** use pink or cyan, because they hide that colour's stripe. Do **not** use a pink-to-cyan gradient, which passes through purple and grey.
@@ -206,18 +206,11 @@ Set these inside Icon Composer, one per appearance. There are three: Default, Da
 
 Gradients run top to bottom, subtle, one hue, light to dark.
 
-### 6.4 Menu bar icon
-- Files: `branding/tray/trayTemplate.png` at **18 x 18 px** and `branding/tray/trayTemplate@2x.png` at **36 x 36 px**.
-- Black on a transparent background, from `w-mono.svg`. The names must end in `Template`, so macOS treats the image as a template and tints it for light and dark menu bars.
-
-### 6.5 DMG background
-- `branding/dmg-background.png` at **1320 x 800 px** (the 2x of a 660 x 400 window) is optional. If it is missing, the build makes a plain one from `w-mark.svg` without altering the mark. It shows the app and the Applications folder with the Open Anyway steps beneath.
-
-### 6.6 What the build does with it
-- It reads `branding/AppIcon.icon` and compiles it into the app icon. Newer `electron-builder` releases accept an Icon Composer `.icon` file and compile it with Xcode's tools on the macOS runner. **This must be checked on the first real build.** If it is not supported, the build uses `branding/AppIcon-1024.png` and generates an `.icns` from it.
-- The DMG volume icon uses the same source.
+### 6.4 What the build does with it
+- `Default.png` becomes the app icon. The build generates the `.icns` (all sizes) from it. The DMG volume icon uses it too.
+- At runtime, the app sets the Dock icon from `Dark.png` when macOS is in dark mode, and from `Mono.png` when you choose Mono in Settings. These are normal in-app image swaps. Note that macOS shows the icon file inside the app bundle in Finder and when the app is closed, which is `Default.png`.
 - Until the files arrive, the build uses a **clearly named placeholder**: the existing `assets/logo-pink.png` on the standard icon shape, with no changes to the mark. The placeholder is marked in a file name and a comment so it is never taken for the final icon.
-- If a file is missing or the wrong size, the build stops with a message naming the file and the size it expected. It never guesses or resizes silently.
+- If a required file is missing or the wrong size, the build stops with a message naming the file and the size it expected. It never guesses or resizes silently.
 
 ## 7. Distribution
 
@@ -256,7 +249,7 @@ Each task owns separate files. The design lead is the taste skill (plain copy, r
 ## 10. Open items
 
 1. How Chemistry Works stores its admin key (read that repo).
-2. The Icon Composer file (`branding/AppIcon.icon`) arrives from you.
+2. The three icon PNGs (`Default.png`, `Dark.png`, `Mono.png`) arrive from you.
 3. Confirm: app name, bundle ID, universal build, and Claude (Anthropic API) as the chat provider.
 4. Keychain behaviour after an update (tested on a real Mac).
 
