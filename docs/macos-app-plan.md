@@ -29,7 +29,7 @@ app-macOS
 │   ├─ home/    tile grid, search, themes, greeting
 │   ├─ tabs/    tab bar
 │   └─ tools/   native tools
-├─ branding/    AppIcon.icon goes here (section 6)
+├─ branding/    logo files go here (section 6)
 ├─ docs/        this plan
 └─ .github/workflows/mac-build.yml
 ```
@@ -131,15 +131,15 @@ The app may become a daily tool, so the intro has to earn its place the first ti
 Built around the Workable W mark and the design system's four colours. All of it is vector (SVG) and CSS, no video.
 
 1. **Blank (0 to 0.4 s).** Window opens on the current auto theme's surface colour. Nothing else.
-2. **The W is drawn (0.4 to 1.8 s).** The mark's strokes build in order: left stroke, the middle peak, the long right stroke, each wiping in along its own direction. The angled cuts of the mark are what the motion follows.
-3. **The ground changes (1.8 to 3.2 s).** The surface steps through the four themes: white, cyan, pink, black. The mark flips to its contrasting colour on each step (as in the four logo files). It lands on whichever theme matches the time of day.
+2. **The W is built (0.4 to 1.8 s).** The layers appear back to front: black shadow, cyan stripe, pink stripe, then the white face with its black outline. Each wipes in along the W's own slope.
+3. **The ground changes (1.8 to 3.2 s).** The surface behind the mark steps through the four themes: white, cyan, pink, black. The mark itself stays as drawn. It lands on whichever theme matches the time of day.
 4. **The name (3.2 to 4.2 s).** "Itz Workable" sets in beside the mark in Space Grotesk, then "It works." beneath it, the headline already used on the frontend's sign-in.
 5. **The first question (4.2 s onward).** The mark and wordmark shrink up into the title bar position, and the name field slides in: "Your name". On submit, the greeting appears and the home tiles enter with the same 45 ms stagger the frontend already uses.
 
 The name step is the only part that waits for the user.
 
 ### 5.3 Welcome back (about 2.5 s)
-1. The mark appears at centre in the current theme, drawn in about 0.6 s.
+1. The mark appears at centre, layers building in about 0.6 s.
 2. "Good morning, <name>" (the existing greeting logic) sets in underneath.
 3. The mark moves into the title bar, the home tiles stagger in.
 
@@ -147,30 +147,77 @@ The name step is the only part that waits for the user.
 The mark fades up for 0.3 s, then moves to the title bar while the tiles enter. No greeting, no wordmark.
 
 ### 5.5 Build notes
-- The mark is an inline SVG path, taken from the real logo, never redrawn from scratch. Details: trace the existing `assets/logo-*.png` once (clean polygon, no curves), keep it in one file, reuse it in the intro, the tab strip, the tray icon and the empty states. When the Icon Composer logo arrives (section 6), the mark is re-exported from it.
+- The mark is `branding/w-mark.svg` (and its layers in `branding/source/`), supplied by you (section 6), never redrawn. The intro animates those layers. Until the files arrive, the build uses the existing `assets/logo-*.png` as a stand-in.
 - Animation is CSS and the Web Animations API. No animation library.
 - Timings are constants in one file, so the sequence is easy to tune.
 - Verified by recording frames in Electron under a virtual display, checking that skip works at every step and that reduced motion shows the simple version.
 
 ## 6. The logo (your asset, not the agent's)
 
-**Agents do not design, redraw, restyle or "improve" the logo.** You are supplying it from Apple's Icon Composer. This section only says what it should look like, so the build knows where to put it and what to expect.
+**Agents do not design, redraw, recolour, restyle or "improve" the logo.** You supply it from Apple's Icon Composer. This section says what the logo is, what files are needed, their sizes and colours, and exactly what the build does with them.
 
-### 6.1 What it should look like
-- **The Workable W mark.** The existing angular W: one long zigzag with sharp, cut-off ends, the left end sloped and the long right stroke rising higher than the rest. Keep its exact shape. No rounding of corners, no outline, no extra letters, no wordmark inside the icon.
-- **Two layers in Icon Composer:** a flat ground layer and the W as the foreground layer, so the system's glass depth and lighting do the work, not painted-on shine.
-- **Default appearance:** brand pink ground (`#ff009d`) with the cyan W (`#5ce1e6`). This is the existing "Pink" logo file and the most recognisable pairing. The alternative is a cyan ground with a pink W.
-- **Dark appearance:** black ground with the W in cyan or pink.
-- **Tinted and clear appearances:** let Icon Composer derive them from the W's silhouette, so the shape must stay strong without colour.
-- **Reads at 16 px.** The W has to stay recognisable in the menu bar, the tab strip and the Dock at small size, so no fine detail.
-- **Sits inside the macOS icon grid:** the W is centred with generous margin, not touching the edges of the rounded icon shape.
-- **Menu bar icon:** a separate single-colour W (black with transparency, as a macOS template image) so the system can tint it for light and dark menu bars. This one is cut from the same shape.
+### 6.1 What the logo is
+The Workable W, layered. From back to front:
+1. a black offset shadow,
+2. a cyan stripe,
+3. a pink stripe,
+4. the face: a **white** W with a **black outline**.
 
-### 6.2 What the build does with it
-- Drop the file into `branding/AppIcon.icon` (the Icon Composer document). The build reads it from there and nothing else.
-- The build step compiles it into the app icon. Newer `electron-builder` releases accept an Icon Composer `.icon` file and compile it with Xcode's tools on the macOS runner. This must be checked on the first real build. If it is not supported, the fallback is to export a 1024 px PNG from Icon Composer and generate an `.icns` from it.
-- Until the file is added, the app uses a **clearly named placeholder**: the existing `assets/logo-pink.png` placed on the standard icon shape, with no changes to the mark. A file or comment marks it as a placeholder so it is never mistaken for the final icon.
-- The DMG volume icon and the intro's mark come from the same source.
+The stripes step down and to the right of the face. The W's shape (sloped left end, long right stroke rising above the rest, sharp cut ends) is used exactly as drawn: no rounded corners, no extra letters, no wordmark inside the icon.
+
+Brand colours (exact):
+
+| Name | Hex |
+|---|---|
+| Pink | `#ff009d` |
+| Cyan | `#5ce1e6` |
+| Black | `#000000` |
+| White | `#ffffff` |
+
+### 6.2 Files you supply
+Everything goes in `branding/`. Names must match exactly, because the build looks for them.
+
+| File | What it is | Size and format |
+|---|---|---|
+| `branding/AppIcon.icon` | The Icon Composer document. **This is the main file.** | Icon Composer canvas, 1024 x 1024 |
+| `branding/source/w-black.svg` | Layer 1, black shadow | Vector SVG, same 1024 x 1024 artboard as the others |
+| `branding/source/w-cyan.svg` | Layer 2, cyan stripe | Vector SVG, same artboard |
+| `branding/source/w-pink.svg` | Layer 3, pink stripe | Vector SVG, same artboard |
+| `branding/source/w-face.svg` | Layer 4, white W with black outline | Vector SVG, same artboard |
+| `branding/w-mark.svg` | The full layered W flattened to one image. Used by the intro animation, tab strip and empty states. | Vector SVG, transparent background |
+| `branding/w-mono.svg` | The W silhouette in one colour (black), no stripes or outline. Used for the menu bar. | Vector SVG, transparent background |
+| `branding/AppIcon-1024.png` | **Fallback only**, exported from Icon Composer | 1024 x 1024 PNG, sRGB, no transparency |
+
+The four layer SVGs must share one artboard so they line up when stacked. Fonts are not involved, so nothing needs outlining.
+
+**Layout inside the 1024 x 1024 canvas**
+- The whole layered W, shadows included, fits inside a centred box of about 820 x 820 px (80%), leaving about 100 px of margin on each side.
+- Centre it by its visual bounds including the stripes, not by the face alone.
+- The outline keeps its current proportion to the W. Check the icon at 16, 32, 128 and 512 px before sending. At 16 px the W's shape must still read.
+
+### 6.3 Background colours (the ground behind the W)
+Set these inside Icon Composer, one per appearance. Use plain grounds. Do **not** use pink or cyan, because they hide that colour's stripe. Do **not** use a pink-to-cyan gradient, which passes through purple and grey.
+
+| Appearance | Top | Bottom | Layer notes |
+|---|---|---|---|
+| **Default** | `#ffffff` | `#e4e4e4` | All four layers as drawn. Optional: bottom `#d9f7f8` (pale cyan) for a hint of brand. Not deeper. |
+| **Dark** | `#222222` | `#000000` | Set the black outline and the black shadow layer to white or light grey (`#ffffff`), or they disappear into the ground. Pink and cyan stripes unchanged. |
+| **Light** (Clear and Tinted Light) | `#ffffff` | `#d0d0d0` | The system tints this version, so only silhouette and contrast carry over. Keep the black outline strong. |
+
+Gradients run top to bottom, subtle, one hue, light to dark.
+
+### 6.4 Menu bar icon
+- Files: `branding/tray/trayTemplate.png` at **18 x 18 px** and `branding/tray/trayTemplate@2x.png` at **36 x 36 px**.
+- Black on a transparent background, from `w-mono.svg`. The names must end in `Template`, so macOS treats the image as a template and tints it for light and dark menu bars.
+
+### 6.5 DMG background
+- `branding/dmg-background.png` at **1320 x 800 px** (the 2x of a 660 x 400 window) is optional. If it is missing, the build makes a plain one from `w-mark.svg` without altering the mark. It shows the app and the Applications folder with the Open Anyway steps beneath.
+
+### 6.6 What the build does with it
+- It reads `branding/AppIcon.icon` and compiles it into the app icon. Newer `electron-builder` releases accept an Icon Composer `.icon` file and compile it with Xcode's tools on the macOS runner. **This must be checked on the first real build.** If it is not supported, the build uses `branding/AppIcon-1024.png` and generates an `.icns` from it.
+- The DMG volume icon uses the same source.
+- Until the files arrive, the build uses a **clearly named placeholder**: the existing `assets/logo-pink.png` on the standard icon shape, with no changes to the mark. The placeholder is marked in a file name and a comment so it is never taken for the final icon.
+- If a file is missing or the wrong size, the build stops with a message naming the file and the size it expected. It never guesses or resizes silently.
 
 ## 7. Distribution
 
