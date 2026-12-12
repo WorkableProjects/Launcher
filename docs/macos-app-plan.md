@@ -238,21 +238,79 @@ Rules for each type:
 - The repo must stay public so the app can read its releases without a token.
 - Fully silent, Chrome-style updates are possible only with a paid Apple Developer ID. If you ever get one, signing and notarisation slot into the same workflow and the updater switches to the standard path.
 
-## 9. Delegation and order of work
+## 9. Build sections and agent hand-off
 
-| Wave | Who | Work |
+This section is written for an orchestrating agent. The orchestrator reads the whole plan, then splits the work into the sections below and hands each one to its own subagent. Subagents cannot create other subagents, so the orchestrator launches all of them itself, in waves.
+
+### 9.1 Rules for every agent
+- Work only on branch `app-macOS`. Do not touch `main`. Do not open a pull request, create a release, or push a tag unless the owner asks.
+- A subagent starts with no memory of this conversation. Its brief is its section below, plus this plan, plus the contract from Section 0. It must read those first.
+- **Own your files.** A section may only create or edit the paths listed under "Owns". If it needs a change elsewhere, it stops and reports to the orchestrator, who decides.
+- **Do not change the logos** in `branding/`. Never recolour, redraw or replace them (section 6).
+- Never delete or weaken a test to get green, never silence an error, and never skip a failing check. Report it instead.
+- If something in the plan is unclear or contradicts the code, stop and report a specific question rather than guessing.
+- Every section ends with a short report in `docs/reports/<section>.md`: what was built, the exact commands run and their results, anything skipped, open questions.
+- One focused commit per section, with a message naming the section.
+- Design lead for anything visible: the taste skill (plain copy, real content, one design system, the motion layer in section 4).
+
+### 9.2 Sections
+
+| # | Section | Owns (paths) | Depends on | Tier |
+|---|---|---|---|---|
+| **S0** | **Foundation and contract** | `package.json`, `electron-builder` config, `main/index.js`, `shared/contract.js`, `shared/store-schema.md`, `shared/tokens.css`, lint and test setup, empty folder skeleton | none | Orchestrator itself |
+| **S1** | **Shell and tabs** | `main/tabs/`, `main/window.js`, `main/menu.js`, `renderer/tabs/` | S0 | Sonnet |
+| **S2** | **Home and first-run** | `renderer/home/`, `renderer/index.html`, `renderer/settings/`, themes, name prompt, GitHub token in Keychain | S0 | Sonnet |
+| **S3** | **Saved data and vault** | `main/vault/`, `main/session.js`, `renderer/data/` | S0 | Sonnet |
+| **S4** | **Intro and motion** | `renderer/intro/`, `renderer/motion/` | S0, S2 | Sonnet |
+| **S5** | **Tools A: AI Chat and Webhooks** | `renderer/tools/chat/`, `renderer/tools/webhooks/`, `main/tools/chat.js`, `main/tools/webhooks.js` | S0, S3 | Sonnet |
+| **S6** | **Tools B: Notes, Status, utilities, Quick Launch** | `renderer/tools/notes/`, `renderer/tools/status/`, `renderer/tools/utils/`, `main/tray.js`, `main/hotkey.js`, `renderer/palette/` | S0, S1 | Sonnet |
+| **S7** | **Updater** | `main/updater/`, update toast in `renderer/updates/` | S0, S8 | Sonnet |
+| **S8** | **Build, packaging and branding pipeline** | `.github/workflows/mac-build.yml`, `scripts/build-icons.js`, DMG config, `README.md` install steps, Dock icon swap in `main/dock-icon.js` | S0 | Sonnet (Haiku for README and DMG text) |
+| **S9** | **Final integration and review** | everything, to fix issues | all of the above | Orchestrator or one final review agent (9.5) |
+
+**What each section must deliver**
+- **S0.** The shared contract is the key piece: IPC channel names, the preload API, the store file layout, the vault file format and the section's expected exports, written down before any other section starts, so parallel sections fit together. It also creates the runnable empty app (`npm start` opens a blank window) and `npm test` and `npm run lint`.
+- **S1.** Everything in section 3.1. Done when you can open, close, reorder and restore tabs and complete a sign-in popup that shares the app's session.
+- **S2.** The existing frontend ported as the Home tab with the four themes, the auto theme by time of day, search, the tile grid and the first-run name prompt. Done when it looks and behaves like the frontend on `main`.
+- **S3.** Everything in section 3.2. Done when a restart keeps the logins and the vault restores a wiped key.
+- **S4.** The three intros and the motion rules from sections 4.5 and 5, with the Intro setting (Full, Short, Off) and reduced motion. Done when each length plays, skips and respects reduced motion.
+- **S5.** AI Chat and Discord Webhooks as in section 3.3. Keys live in Keychain.
+- **S6.** Notes, App Status, utilities, the menu-bar icon, the global hotkey and the Cmd+K palette.
+- **S7.** The updater in section 8, including the helper that swaps the bundle and its fallbacks.
+- **S8.** The GitHub Actions workflow, the icon pipeline from section 6.4 (scale and centre, then `.icns`), the DMG and the Open Anyway instructions.
+
+### 9.3 Waves
+
+| Wave | Sections | Notes |
 |---|---|---|
-| 0 | Orchestrator | Scaffold, then write the shared contract: IPC names, store schema, vault format, preload API. Tokens and the W mark in one shared file. |
-| 1 (parallel) | Sonnet x3 | **A** tab manager, tab bar, OAuth popups. **B** home port, themes, first-run, Keychain token. **C** vault, Data screen, export and import. |
-| 2 (parallel) | Sonnet x3, Haiku x1 | **D** AI Chat and Webhooks. **E** Notes, Status, utilities, tray and hotkey. **F** intro sequences and motion layer. **G** (Haiku) README, DMG window text, placeholder icon wiring. |
-| 3 | Orchestrator | Integration, in-app updater, build workflow, smoke test in Electron under a virtual display, performance and accessibility pass, final review. |
+| 0 | S0 | The orchestrator does this itself. Nothing else starts until the contract and the empty app exist. |
+| 1 (parallel) | S1, S2, S3, S8 | Independent files. |
+| 2 (parallel) | S4, S5, S6, S7 | S4 needs S2. S7 needs the build from S8. Keep to about three to five agents at once. |
+| 3 | S9 | One agent. Runs alone, after every section has reported. |
 
-Each task owns separate files. The design lead is the taste skill (plain copy, real UI, one system, motion layer), applied to the app's screens.
+### 9.4 What the orchestrator checks after each section
+- Read the section's report and the diff. Confirm nothing outside "Owns" changed.
+- Re-run its commands (lint, tests, a start-up smoke test) and see them pass. A report saying "passed" is not evidence.
+- If a section fails: re-send it to the same tier with a corrected brief (two tries at most), then a higher tier, then the orchestrator does it.
+
+### 9.5 Final integration and review (S9)
+This is a required last step. The orchestrator does it, or hands it to one final review agent with the whole repo, this plan and every section report. The goal: **the whole app builds and runs as a full macOS application, with every problem found along the way fixed.**
+
+1. **Clean build check.** On a fresh checkout: install, lint, run all tests. Fix every failure at its cause.
+2. **Smoke test.** Start the app under a virtual display and drive it: Home loads, a tab opens and closes, an intro plays and skips, each tool opens, the vault saves and restores, themes switch. Fix what breaks.
+3. **Integration review.** Check the sections fit together: the IPC names match the contract, no two sections write to the same store file, shared tokens are used rather than copied, no dead code, no leftover placeholders or TODOs.
+4. **Security review.** Context isolation on and Node integration off in every window, a navigation allow-list on tabs, the preload exposes only what the contract lists, keys only in Keychain, no secrets in logs or in the repo.
+5. **Quality pass.** Section 4's polish list, the performance budget in 4.4, VoiceOver labels and keyboard paths, contrast in all four themes, reduced motion, the Default, Dark and Mono icons in the right places.
+6. **Real macOS build.** This Linux environment cannot produce a `.app`, so the build is done by the GitHub Actions `macos-latest` job, started on `app-macOS` with a manual run (no tag, no release). The agent reads the job logs, fixes every failure, pushes, and runs it again, up to five rounds. A green run must produce the universal DMG and zip as workflow artifacts. If it is still failing after five rounds, the agent stops and reports exactly where.
+7. **Inspect the built app.** The workflow includes a check step that prints: the app bundle structure, the icon in `Info.plist`, `lipo -info` (both Apple Silicon and Intel present), `codesign -dv` (ad-hoc signed), that the DMG mounts and holds the app and the Applications shortcut, and that the app launches and quits cleanly.
+8. **Write `docs/reports/final.md`:** what was checked, what was fixed, the link to the green workflow run, and anything that still needs a human on a real Mac (Gatekeeper's Open Anyway step, Keychain behaviour after an update, the scale-and-centre of the icon in the Dock).
+
+The agent must not mark the app done while any of these steps is red, skipped or unverified. If a step cannot run here, the report says so by name.
 
 ## 10. Open items
 
 1. How Chemistry Works stores its admin key (read that repo).
-2. The three icon PNGs (`Default.png`, `Dark.png`, `Mono.png`) arrive from you.
+2. The three icon PNGs are in `branding/`. Still open: the optional extras (`w-mark.png`, tray icons, `dmg-background.png`).
 3. Confirm: app name, bundle ID, universal build, and Claude (Anthropic API) as the chat provider.
 4. Keychain behaviour after an update (tested on a real Mac).
 
@@ -261,6 +319,7 @@ Each task owns separate files. The design lead is the taste skill (plain copy, r
 - Opens from the Dock to home in under 1 s, and the three intro lengths each play correctly and can be skipped.
 - Zuno sign-in survives a restart. The Chemistry Works admin key is kept and restorable after the site wipes it.
 - Every tool works offline where it can and says so where it can't.
+- The final review (9.5) passed and its report links a green macOS build run that produced the DMG.
 - A DMG from a tagged release installs on a clean Mac using only the Open Anyway steps.
 - An update from the previous version installs without a manual download.
 - No console errors, no layout shift on launch, keyboard-complete, all four themes checked.
