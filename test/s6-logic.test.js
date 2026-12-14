@@ -36,10 +36,13 @@ test('palette: prefix > word start > substring > subsequence', async () => {
 
 /* ---------- sidebar recent apps ---------- */
 test('recent apps: move to front, dedupe, cap 10, no-op keeps the array', async () => {
-  const { touchRecent, activeRepo, normalizeUiState, recentRows, currentKey } = await R('sidebar', 'logic.js');
+  const { touchRecent, removeRecent, togglePinned, activeRepo, normalizeUiState, recentRows, currentKey } = await R('sidebar', 'logic.js');
   const list = ['a', 'b', 'c'];
   assert.deepEqual(touchRecent(list, 'c'), ['c', 'a', 'b']);
   assert.equal(touchRecent(list, 'a'), list);
+  assert.deepEqual(removeRecent(list, 'b'), ['a', 'c']);
+  assert.deepEqual(togglePinned(['a'], 'b'), ['b', 'a']);
+  assert.deepEqual(togglePinned(['b', 'a'], 'b'), ['a']);
   const twelve = Array.from({ length: 10 }, (_, i) => 'r' + i);
   const out = touchRecent(twelve, 'new');
   assert.equal(out.length, 10);
@@ -52,8 +55,16 @@ test('recent apps: move to front, dedupe, cap 10, no-op keeps the array', async 
   assert.equal(activeRepo({ ...snap, activeId: 'home' }), null);
   assert.equal(activeRepo(null), null);
 
-  assert.deepEqual(normalizeUiState(null), { v: 1, sidebarOpen: true, lastTool: null, recentApps: [] });
-  assert.equal(normalizeUiState({ sidebarOpen: false }).sidebarOpen, false);
+  assert.deepEqual(normalizeUiState(null), {
+    v: 1,
+    sidebarOpen: true,
+    sidebarRail: false,
+    lastTool: null,
+    recentApps: [],
+    pinnedApps: [],
+    collapsedGroups: {},
+  });
+  assert.equal(normalizeUiState({ sidebarOpen: false, sidebarRail: true }).sidebarRail, true);
 
   const rows = recentRows(['B', 'gone', 'A'], [{ name: 'A', title: 'Alpha', url: 'u' }, { name: 'B', title: 'Beta', url: 'v' }]);
   assert.deepEqual(rows.map((r) => r.repo), ['B', 'A']);

@@ -23,7 +23,7 @@
   --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px; --space-10: 40px; --space-16: 64px;
 
   /* Shape */
-  --radius-sm: 2px; --radius-md: 4px;
+  --radius-sm: 2px; --radius-md: 4px; --radius-lg: 10px; --radius-pill: 999px;
   --border-hair: 1px; --border-bold: 2px;
 
   /* Layout */
@@ -31,9 +31,12 @@
   --tabstrip-height: 40px;
   --traffic-lights-inset: 78px; /* hidden-inset title bar: room for the window buttons */
   --sidebar-width: 240px;
+  --sidebar-rail-width: 64px;
+  --control-height: 38px;
 
   /* Motion (plan 4.5): one curve, fixed durations */
   --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 120ms;
   --dur-press: 120ms;
   --dur-hover: 200ms;
   --dur-tab: 300ms;
@@ -46,38 +49,62 @@
 
 /* ---------- Themes ---------- */
 :root, [data-theme="light"] {
-  --surface: #ffffff; --surface-raised: #f2f2f2; --mark: #000000;
-  --ink: #000000; --ink-muted: #4a4a4a; --line: #000000;
+  --surface: #ffffff; --surface-panel: #fafafa; --surface-raised: #f2f2f2;
+  --surface-hover: #ebebeb; --surface-active: #e2e2e2; --mark: #000000;
+  --ink: #000000; --ink-secondary: #262626; --ink-muted: #4a4a4a; --ink-disabled: #767676;
+  --line: #000000; --border-hover: rgba(0, 0, 0, .35); --focus-ring: #000000;
   --action: #000000; --on-action: #ffffff;
   --bar: rgba(255, 255, 255, .72); --hair: rgba(0, 0, 0, .12);
+  --status-success: #136f3a; --status-success-bg: rgba(19, 111, 58, .12);
+  --status-warning: #8f4f00; --status-warning-bg: rgba(143, 79, 0, .12);
+  --status-danger: #b42318; --status-danger-bg: rgba(180, 35, 24, .12);
+  --status-info: #0c5887; --status-info-bg: rgba(12, 88, 135, .12);
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --surface: #000000; --surface-raised: #151515; --mark: #ffffff;
-  --ink: #ffffff; --ink-muted: #b3b3b3; --line: #ffffff;
-  --action: #ffffff; --on-action: #000000;
-  --bar: rgba(0, 0, 0, .72); --hair: rgba(255, 255, 255, .16);
+  --surface: #09090b; --surface-panel: #111216; --surface-raised: #181920;
+  --surface-hover: #22242e; --surface-active: #2a2d3a; --mark: #ffffff;
+  --ink: #ffffff; --ink-secondary: #e2e2e6; --ink-muted: #b3b3bc; --ink-disabled: #787885;
+  --line: #ffffff; --border-hover: rgba(255, 255, 255, .32); --focus-ring: #ffffff;
+  --action: #ffffff; --on-action: #09090b;
+  --bar: rgba(9, 9, 11, .78); --hair: rgba(255, 255, 255, .14);
+  --status-success: #3dd68c; --status-success-bg: rgba(61, 214, 140, .16);
+  --status-warning: #f5b942; --status-warning-bg: rgba(245, 185, 66, .16);
+  --status-danger: #ff6b6b; --status-danger-bg: rgba(255, 107, 107, .16);
+  --status-info: #6ec4ff; --status-info-bg: rgba(110, 196, 255, .16);
   color-scheme: dark;
 }
 [data-theme="cyan"] {
-  --surface: #5ce1e6; --surface-raised: #8debef; --mark: #ff009d;
-  --ink: #0a0a0a; --ink-muted: #333333; --line: #0a0a0a;
+  --surface: #5ce1e6; --surface-panel: #70e5ea; --surface-raised: #8debef;
+  --surface-hover: #a5f0f3; --surface-active: #7cdce0; --mark: #ff009d;
+  --ink: #0a0a0a; --ink-secondary: #1c1c1c; --ink-muted: #333333; --ink-disabled: #4d4d4d;
+  --line: #0a0a0a; --border-hover: rgba(10, 10, 10, .42); --focus-ring: #0a0a0a;
   --action: #0a0a0a; --on-action: #5ce1e6;
   --bar: rgba(92, 225, 230, .78); --hair: rgba(10, 10, 10, .18);
+  --status-success: #0b5a2f; --status-success-bg: rgba(11, 90, 47, .14);
+  --status-warning: #6b3b00; --status-warning-bg: rgba(107, 59, 0, .14);
+  --status-danger: #8f160d; --status-danger-bg: rgba(143, 22, 13, .14);
+  --status-info: #083e61; --status-info-bg: rgba(8, 62, 97, .14);
   color-scheme: light;
 }
 [data-theme="pink"] {
-  --surface: #ff009d; --surface-raised: #ff4db9; --mark: #5ce1e6;
-  --ink: #0a0a0a; --ink-muted: #1a1a1a; --line: #0a0a0a;
+  --surface: #ff009d; --surface-panel: #ff1fa8; --surface-raised: #ff4db9;
+  --surface-hover: #ff66c4; --surface-active: #e0008a; --mark: #5ce1e6;
+  --ink: #0a0a0a; --ink-secondary: #121212; --ink-muted: #1a1a1a; --ink-disabled: #2e2e2e;
+  --line: #0a0a0a; --border-hover: rgba(10, 10, 10, .42); --focus-ring: #0a0a0a;
   --action: #0a0a0a; --on-action: #ff009d;
   --bar: rgba(255, 0, 157, .78); --hair: rgba(10, 10, 10, .22);
+  --status-success: #084824; --status-success-bg: rgba(8, 72, 36, .16);
+  --status-warning: #593000; --status-warning-bg: rgba(89, 48, 0, .16);
+  --status-danger: #690b05; --status-danger-bg: rgba(105, 11, 5, .16);
+  --status-info: #052e4a; --status-info-bg: rgba(5, 46, 74, .16);
   color-scheme: light;
 }
 
 /* ---------- Reduced motion: instant, or a short fade ---------- */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --dur-press: 0ms; --dur-hover: 0ms; --dur-tab: 0ms; --dur-enter: 150ms; --dur-theme: 150ms;
+    --dur-fast: 0ms; --dur-press: 0ms; --dur-hover: 0ms; --dur-tab: 0ms; --dur-enter: 150ms; --dur-theme: 150ms;
     --stagger: 0ms; --lift: 0px; --zoom: 1;
   }
 }

@@ -18,6 +18,10 @@ export function createStrip({ slot, api, onHome, onNew }) {
   const btnBack = iconButton('back', 'Back', () => act('back'));
   const btnForward = iconButton('forward', 'Forward', () => act('forward'));
   const btnReload = iconButton('reload', 'Reload', () => act('reload'));
+  const btnExternal = iconButton('external', 'Open in external browser', () => {
+    const t = activeTab();
+    if (t && api.app && api.app.openExternal) api.app.openExternal(t.url).catch(() => {});
+  });
   const lock = el('span', { class: 'ts-lock' });
   const host = el('span', { class: 'ts-host' });
   const toolbar = el('div', { class: 'ts-toolbar', role: 'toolbar', 'aria-label': 'Page controls', hidden: true }, [
@@ -25,6 +29,7 @@ export function createStrip({ slot, api, onHome, onNew }) {
     btnForward,
     btnReload,
     el('span', { class: 'ts-site' }, [lock, host]),
+    btnExternal,
   ]);
   slot.replaceChildren(wrap, toolbar);
 

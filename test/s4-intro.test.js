@@ -43,9 +43,17 @@ test('chooseIntro: setting short never plays Full, off plays nothing', async () 
 test('nextLaunchState keeps the first run and counts launches', async () => {
   const { nextLaunchState } = await load('logic.js');
   const first = nextLaunchState(null, 'full', NOW);
-  assert.deepEqual(first, { v: 1, firstRunAt: new Date(NOW).toISOString(), lastLaunchAt: new Date(NOW).toISOString(), launchCount: 1, lastIntro: 'full' });
+  assert.deepEqual(first, {
+    v: 1,
+    firstRunAt: new Date(NOW).toISOString(),
+    lastLaunchAt: new Date(NOW).toISOString(),
+    lastIntroShownAt: new Date(NOW).toISOString(),
+    launchCount: 1,
+    lastIntro: 'full',
+  });
   const later = nextLaunchState(first, 'none', NOW + DAY);
   assert.equal(later.firstRunAt, first.firstRunAt);
+  assert.equal(later.lastIntroShownAt, first.lastIntroShownAt);
   assert.equal(later.launchCount, 2);
   assert.equal(later.lastIntro, 'none');
   assert.equal(later.lastLaunchAt, new Date(NOW + DAY).toISOString());

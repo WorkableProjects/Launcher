@@ -16,35 +16,35 @@ const payload = {
   secrets: { 'anthropic-key': 'sk-1', 'webhook:a': 'https://x.test' },
 };
 
-test('backup round trip', () => {
-  const f = encryptBackup(payload, 'correct horse');
+test('backup round trip', async () => {
+  const f = await encryptBackup(payload, 'correct horse');
   assert.equal(f.v, 1);
   assert.equal(f.kdf, 'scrypt');
   assert.doesNotMatch(JSON.stringify(f), /sk-1|abc/);
-  assert.deepEqual(decryptBackup(f, 'correct horse'), payload);
+  assert.deepEqual(await decryptBackup(f, 'correct horse'), payload);
 });
 
-test('wrong passphrase and tampering give the same INVALID message', () => {
-  const f = encryptBackup(payload, 'correct horse');
+test('wrong passphrase and tampering give the same INVALID message', async () => {
+  const f = await encryptBackup(payload, 'correct horse');
   const msg = /\[INVALID\] wrong passphrase or damaged file/;
-  assert.throws(() => decryptBackup(f, 'wrong passphrase'), msg);
+  await assert.rejects(decryptBackup(f, 'wrong passphrase'), msg);
   const flipped = Buffer.from(f.data, 'base64');
   flipped[0] ^= 1;
-  assert.throws(() => decryptBackup({ ...f, data: flipped.toString('base64') }, 'correct horse'), msg);
-  assert.throws(() => decryptBackup({ ...f, tag: Buffer.alloc(16).toString('base64') }, 'correct horse'), msg);
-  assert.throws(() => decryptBackup({ ...f, v: 2 }, 'correct horse'), msg);
-  assert.throws(() => decryptBackup(null, 'correct horse'), msg);
+  await assert.rejects(decryptBackup({ ...f, data: flipped.toString('base64') }, 'correct horse'), msg);
+  await assert.rejects(decryptBackup({ ...f, tag: Buffer.alloc(16).toString('base64') }, 'correct horse'), msg);
+  await assert.rejects(decryptBackup({ ...f, v: 2 }, 'correct horse'), msg);
+  await assert.rejects(decryptBackup(null, 'correct horse'), msg);
 });
 
-test('wrong shape inside a valid envelope is rejected', () => {
-  const f = encryptBackup({ vault: { entries: [{ repo: 1 }] }, secrets: {} }, 'correct horse');
-  assert.throws(() => decryptBackup(f, 'correct horse'), /wrong passphrase or damaged file/);
+test('wrong shape inside a valid envelope is rejected', async () => {
+  const f = await encryptBackup({ vault: { entries: [{ repo: 1 }] }, secrets: {} }, 'correct horse');
+  await assert.rejects(decryptBackup(f, 'correct horse'), /wrong passphrase or damaged file/);
 });
 
-test('passphrase must be at least 8 characters', () => {
-  assert.throws(() => encryptBackup(payload, 'short'), /\[INVALID\]/);
-  assert.throws(() => decryptBackup({}, 'short'), /\[INVALID\]/);
-  assert.throws(() => encryptBackup(payload, 12345678), /\[INVALID\]/);
+test('passphrase must be at least 8 characters', async () => {
+  await assert.rejects(encryptBackup(payload, 'short'), /\[INVALID\]/);
+  await assert.rejects(decryptBackup({}, 'short'), /\[INVALID\]/);
+  await assert.rejects(encryptBackup(payload, 12345678), /\[INVALID\]/);
 });
 
 test('slug and partition folder mapping', () => {
@@ -107,7 +107,7 @@ test('cancelled dialogs do nothing; short passphrase is INVALID before any dialo
 
 test('import ignores secret names and vault targets the contract does not know', async () => {
   const files = {};
-  const bad = encryptBackup({
+  const bad = await encryptBackup({
     vault: { settings: {}, entries: [{ repo: 'Other', area: 'session', key: 'x', value: 'v' }] },
     secrets: { 'bogus-name': 'v', 'github-token': 'ghp' },
   }, 'correct horse');
@@ -135,11 +135,11 @@ test('backups leave out webhook URLs, on export and on import of older files (S9
   await a.secrets.set('anthropic-key', 'sk-1');
   await a.secrets.set('webhook:abc', 'https://discord.com/api/webhooks/1/t');
   await a.data.exportBackup({ passphrase: 'correct horse' });
-  const inside = decryptBackup(JSON.parse(files['/tmp/w.iwbackup']), 'correct horse');
+  const inside = await decryptBackup(JSON.parse(files['/tmp/w.iwbackup']), 'correct horse');
   assert.deepEqual(Object.keys(inside.secrets), ['anthropic-key']);
 
   // An older backup that still holds a webhook URL imports without it.
-  files['/tmp/old.iwbackup'] = JSON.stringify(encryptBackup({ ...payload }, 'correct horse'));
+  files['/tmp/old.iwbackup'] = JSON.stringify(await encryptBackup({ ...payload }, 'correct horse'));
   const b = dataSetup({ files, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: ['/tmp/old.iwbackup'] }) } });
   await b.data.importBackup({ passphrase: 'correct horse' });
   assert.equal(b.secrets.get('anthropic-key'), 'sk-1');

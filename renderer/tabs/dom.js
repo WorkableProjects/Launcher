@@ -22,6 +22,7 @@ const ICONS = {
   lockClosed: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 8 0v3'],
   lockOpen: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 7.5-2'],
   alert: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17.5v.5'],
+  external: ['M14 5h5v5', 'M10 14L19 5', 'M19 13v6H5V5h6'],
 };
 
 export function icon(name) {

@@ -20,12 +20,37 @@ export const tool = {
   keywords: ['notes', 'scratchpad', 'write', 'memo'],
   async mount(el, ctx) {
     loadCss();
-    const { api } = ctx;
+    const { api, shell } = ctx;
     const wrap = document.createElement('div');
     wrap.className = 'notes';
+    const head = document.createElement('div');
+    head.className = 'notes-head';
     const h = document.createElement('h1');
     h.className = 'notes-title';
     h.textContent = 'Notes';
+    const actions = document.createElement('div');
+    actions.className = 'notes-actions';
+    const widthBtn = document.createElement('button');
+    widthBtn.type = 'button';
+    widthBtn.className = 'btn btn-ghost btn-sm';
+    widthBtn.textContent = 'Full width';
+    widthBtn.setAttribute('aria-pressed', 'false');
+    widthBtn.addEventListener('click', () => {
+      const wide = wrap.classList.toggle('notes-wide');
+      widthBtn.setAttribute('aria-pressed', wide ? 'true' : 'false');
+      widthBtn.textContent = wide ? 'Reading width' : 'Full width';
+    });
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn-secondary btn-sm';
+    copyBtn.textContent = 'Copy all';
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'btn btn-secondary btn-sm';
+    exportBtn.textContent = 'Export .md';
+    actions.append(widthBtn, copyBtn, exportBtn);
+    head.append(h, actions);
+
     const ta = document.createElement('textarea');
     ta.className = 'notes-text';
     ta.placeholder = 'Write anything. It saves as you type.';
@@ -36,10 +61,30 @@ export const tool = {
     const status = document.createElement('span');
     status.setAttribute('role', 'status');
     const count = document.createElement('span');
+    count.className = 'tnum';
     foot.append(status, count);
-    wrap.append(h, ta, foot);
+    wrap.append(head, ta, foot);
     ta.readOnly = true; // until the saved text is loaded, so early typing is not lost
     el.replaceChildren(wrap);
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        shell.toast({ text: 'Notes copied to clipboard.', tone: 'success' });
+      } catch {
+        shell.toast({ text: 'Could not copy notes.', tone: 'danger' });
+      }
+    });
+    exportBtn.addEventListener('click', () => {
+      const blob = new Blob([ta.value], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'notes-' + new Date().toISOString().slice(0, 10) + '.md';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      shell.toast({ text: 'Notes exported.', tone: 'success' });
+    });
 
     let timer = null;
     let dirty = false;

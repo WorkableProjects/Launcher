@@ -113,7 +113,18 @@ export async function mount(ctx) {
   const introCtl = segmented('Intro', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], settings.intro, (v) => {
     updateSettings(api, { intro: v }).catch(() => bus.emit('toast', { text: 'Could not save the intro setting.' }));
   });
-  introGroup.append(introCtl.box);
+  const previewIntroBtn = el('button', 'btn btn-secondary btn-sm', 'Preview intro');
+  previewIntroBtn.type = 'button';
+  previewIntroBtn.style.marginTop = '8px';
+  previewIntroBtn.addEventListener('click', () => bus.emit('intro:preview', {}));
+  introGroup.append(introCtl.box, previewIntroBtn);
+
+  /* Sidebar layout */
+  const layoutGroup = group('Sidebar', 'set-sidebar');
+  const resetSidebarBtn = el('button', 'btn btn-secondary btn-sm', 'Reset sidebar layout');
+  resetSidebarBtn.type = 'button';
+  resetSidebarBtn.addEventListener('click', () => bus.emit('sidebar:reset', {}));
+  layoutGroup.append(resetSidebarBtn);
 
   /* App icon */
   const iconGroup = group('App icon', 'set-icon');
@@ -308,7 +319,7 @@ export async function mount(ctx) {
   });
   updatesGroup.append(updateNoteEl, checkBtn);
 
-  inner.append(appearance, introGroup, iconGroup, profileGroup, tokenGroup, aboutGroup, updatesGroup);
+  inner.append(appearance, introGroup, layoutGroup, iconGroup, profileGroup, tokenGroup, aboutGroup, updatesGroup);
   slot.replaceChildren(inner);
   slot.classList.remove('settings-pending');
 

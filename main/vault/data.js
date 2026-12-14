@@ -111,7 +111,7 @@ function createData(deps) {
         /* unreadable on this Mac: skipped */
       }
     }
-    const file = encryptBackup({ vault: vault.exportAll(), secrets: sec }, passphrase);
+    const file = await encryptBackup({ vault: vault.exportAll(), secrets: sec }, passphrase);
     try {
       await fs.promises.writeFile(res.filePath, JSON.stringify(file), { mode: 0o600 });
     } catch (e) {
@@ -146,7 +146,7 @@ function createData(deps) {
     } catch {
       throw fail('INVALID', 'wrong passphrase or damaged file');
     }
-    const payload = decryptBackup(file, passphrase);
+    const payload = await decryptBackup(file, passphrase);
     for (const [name, value] of Object.entries(payload.secrets)) {
       // Older backups may hold webhook URLs; without the webhook list they are skipped (S9).
       if (secretOwner(name) !== null && !name.startsWith('webhook:')) await secrets.set(name, value);

@@ -1,7 +1,39 @@
 /* Sidebar (S6). Tokens only. */
-.sb { padding: var(--space-2) 0 var(--space-4); }
+.sb { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-2) 0 var(--space-4); }
+.sb-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+.sb-brand {
+  font: 700 12px/16px var(--font-display); letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ink-muted); padding: 0 var(--space-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sb-collapse {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; flex: none;
+  border: var(--border-hair) solid transparent; border-radius: var(--radius-md);
+  background: transparent; color: var(--ink-muted); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.sb-collapse:hover { background: var(--surface-hover); color: var(--ink); }
+
 .sb-list { list-style: none; margin: 0; padding: 0; }
-.sb-group { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-4); font: 600 12px/16px var(--font-sans); color: var(--ink-muted); }
+.sb-group-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-3) 0 var(--space-4);
+}
+.sb-group-toggle {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 0;
+  border: 0; background: transparent; color: var(--ink-muted); cursor: pointer;
+  font: 600 11px/16px var(--font-sans); letter-spacing: .04em; text-transform: uppercase;
+}
+.sb-group-toggle:hover { color: var(--ink); }
+.sb-group-action {
+  border: 0; background: transparent; color: var(--ink-muted); cursor: pointer;
+  font: 500 11px/16px var(--font-sans); padding: 2px 6px; border-radius: var(--radius-sm);
+}
+.sb-group-action:hover { background: var(--surface-hover); color: var(--ink); }
 .sb-row {
   display: flex; align-items: center; gap: var(--space-2); width: 100%;
   padding: var(--space-2) var(--space-4);
@@ -10,8 +42,39 @@
   font: 500 14px/20px var(--font-sans); text-align: left; cursor: pointer;
   transition: background-color var(--dur-hover) var(--ease);
 }
-.sb-row:hover { background: var(--surface-raised); }
+.sb-row:hover { background: var(--surface-hover); }
 .sb-row[aria-current="page"] { background: var(--action); color: var(--on-action); border-left-color: var(--line); }
 .sb-row svg { flex: none; }
 .sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-badge {
+  flex: none; font: 600 11px/14px var(--font-sans);
+  padding: 1px 6px; border-radius: var(--radius-pill);
+  background: var(--surface-hover); color: var(--ink-muted);
+}
+.sb-row[aria-current="page"] .sb-badge { background: rgba(255, 255, 255, .2); color: var(--on-action); }
 .sb-sep { height: 0; margin: var(--space-2) var(--space-4); border-top: var(--border-hair) solid var(--hair); }
+
+/* Collapsed icon rail */
+.shell.sidebar-rail .sb-head { justify-content: center; padding: var(--space-1) 0 var(--space-2); }
+.shell.sidebar-rail .sb-brand,
+.shell.sidebar-rail .sb-label,
+.shell.sidebar-rail .sb-badge,
+.shell.sidebar-rail .sb-group-bar { display: none; }
+.shell.sidebar-rail .sb-row { justify-content: center; padding: var(--space-2) 0; border-left-width: var(--border-bold); }
+.shell.sidebar-rail .sb-sep { margin: var(--space-2) var(--space-3); }
+
+/* Context menu */
+.sb-menu {
+  position: fixed; z-index: 220; min-width: 170px;
+  padding: var(--space-1);
+  background: var(--surface); color: var(--ink);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+.sb-menu button {
+  display: block; width: 100%; text-align: left;
+  padding: 6px 10px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink);
+  font: 500 13px/18px var(--font-sans); cursor: pointer;
+}
+.sb-menu button:hover { background: var(--surface-hover); }

@@ -36,7 +36,8 @@ export function nextLaunchState(state, intro, now) {
   const prev = state && typeof state === 'object' ? state : {};
   const first = typeof prev.firstRunAt === 'string' && Number.isFinite(new Date(prev.firstRunAt).getTime()) ? prev.firstRunAt : iso;
   const count = Number.isFinite(prev.launchCount) && prev.launchCount >= 0 ? Math.floor(prev.launchCount) : 0;
-  return { v: 1, firstRunAt: first, lastLaunchAt: iso, launchCount: count + 1, lastIntro: intro };
+  const lastShown = intro === 'full' ? iso : (typeof prev.lastIntroShownAt === 'string' ? prev.lastIntroShownAt : null);
+  return { v: 1, firstRunAt: first, lastLaunchAt: iso, lastIntroShownAt: lastShown, launchCount: count + 1, lastIntro: intro };
 }
 
 // "Good morning, Alex" (Home's greeting words); no name -> just the greeting.

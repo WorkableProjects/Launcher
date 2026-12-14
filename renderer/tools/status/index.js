@@ -21,12 +21,16 @@ export const tool = {
   keywords: ['status', 'uptime', 'ping', 'up', 'down'],
   async mount(el, ctx) {
     loadCss();
-    const { api, shell } = ctx;
+    const { api, bus, shell } = ctx;
     let alive = true;
     let repos = [];
     let results = [];
     let checking = false;
     let failed = false;
+    let viewActive = true;
+    let tabHome = true;
+    let poll = null;
+    let tick = null;
 
     const root = document.createElement('div');
     root.className = 'st';
@@ -74,8 +78,8 @@ export const tool = {
       h.textContent = 'App Status';
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'st-btn';
-      btn.textContent = checking ? 'Checking…' : 'Check now';
+      btn.className = 'btn btn-secondary btn-sm st-btn';
+      btn.textContent = checking ? 'Pinging…' : 'Ping all now';
       btn.disabled = checking;
       btn.addEventListener('click', () => check());
       head.append(h, btn);
@@ -119,10 +123,10 @@ export const tool = {
         word.textContent = r.state === 'up' ? 'Up' : r.state === 'down' ? 'Down' : 'Unknown';
         state.append(dot, word);
         const detail = document.createElement('span');
-        detail.className = 'st-meta';
+        detail.className = 'st-meta tnum';
         detail.textContent = r.detail;
         const checked = document.createElement('span');
-        checked.className = 'st-meta';
+        checked.className = 'st-meta tnum';
         checked.textContent = r.checked;
         li.append(name, state, detail, checked);
         list.append(li);
@@ -153,13 +157,46 @@ export const tool = {
       render();
     }
 
+    function isVisible() {
+      return alive && viewActive && tabHome && !document.hidden;
+    }
+    function syncTimers() {
+      if (isVisible()) {
+        if (!poll) poll = setInterval(() => check(), POLL_MS);
+        if (!tick) {
+          tick = setInterval(() => {
+            if (!root.contains(document.activeElement)) render();
+          }, TICK_MS);
+        }
+      } else {
+        clearInterval(poll);
+        clearInterval(tick);
+        poll = null;
+        tick = null;
+      }
+    }
+
+    const offView = bus.on('view:shown', (p) => {
+      viewActive = Boolean(p && p.view === 'tool' && p.tool === 'status');
+      syncTimers();
+      if (isVisible() && repos.length && isStale(results)) check();
+    });
+    const offTabs = api.on('tabs:changed', (snap) => {
+      tabHome = !snap || !snap.activeId || snap.activeId === 'home';
+      syncTimers();
+    });
+    const onVis = () => {
+      syncTimers();
+      if (isVisible() && repos.length && isStale(results)) check();
+    };
+    document.addEventListener('visibilitychange', onVis);
+
     render();
     if (repos.length && isStale(results)) check();
-    const poll = setInterval(() => check(), POLL_MS);
-    const tick = setInterval(() => {
-      if (!root.contains(document.activeElement)) render();
-    }, TICK_MS);
-    const online = () => check();
+    syncTimers();
+    const online = () => {
+      if (isVisible()) check();
+    };
     const offline = () => render();
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
@@ -168,6 +205,11 @@ export const tool = {
       alive = false;
       clearInterval(poll);
       clearInterval(tick);
+      poll = null;
+      tick = null;
+      offView();
+      offTabs();
+      document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
     };

@@ -2,8 +2,9 @@
 
 .tabstrip { padding-right: var(--space-2); gap: var(--space-2); }
 
-.ts-tabs { display: flex; align-items: stretch; align-self: stretch; flex: 1 1 auto; min-width: 0; }
-.ts-list { display: flex; align-items: stretch; min-width: 0; }
+.ts-tabs { display: flex; align-items: stretch; align-self: stretch; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ts-list { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ts-list::-webkit-scrollbar { display: none; }
 
 .ts-tab {
   position: relative; display: flex; align-items: center; gap: var(--space-2);

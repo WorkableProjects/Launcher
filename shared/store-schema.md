@@ -19,8 +19,8 @@ Every file carries `"v": 1` at the top level. A section that changes its file's 
 | `settings.json` | S2 | renderer | yes | `themeMode`: `auto` \| `light` \| `dark` \| `cyan` \| `pink` \| `system`. `intro`: `full` \| `short` \| `off` (S4 reads). `iconVariant`: `auto` \| `mono` (S8 reads through `dock:setVariant`). |
 | `profile.json` | S2 | renderer | yes | `name` (string, max 40). `createdAt` (ISO). |
 | `repo-cache.json` | S2 | renderer | yes | `fetchedAt` (ISO). `repos`: the tile list as the frontend builds it (`{ name, title, url, logo, homepage, pushedAt, description }[]`). |
-| `launch-state.json` | S4 | renderer | yes | `firstRunAt`, `lastLaunchAt` (ISO). `launchCount` (number). `lastIntro`: `full` \| `welcome` \| `quick` \| `none`. |
-| `ui-state.json` | S6 | renderer | yes | `sidebarOpen` (bool). `lastTool` (tool id or null). `recentApps` (repo names, newest first, max 10). |
+| `launch-state.json` | S4 | renderer | yes | `firstRunAt`, `lastLaunchAt`, `lastIntroShownAt` (ISO). `launchCount` (number). `lastIntro`: `full` \| `welcome` \| `quick` \| `none`. |
+| `ui-state.json` | S6 | renderer | yes | `sidebarOpen` (bool). `sidebarRail` (bool). `lastTool` (tool id or null). `recentApps` (repo names, newest first, max 10). `pinnedApps` (repo names, max 10). `collapsedGroups` (object). |
 | `notes.json` | S6 | renderer | yes | `text` (string). `updatedAt` (ISO). |
 | `status-cache.json` | S6 | renderer | yes | `results`: `{ url, ok, status, ms, checkedAt }[]`. |
 | `chat-history.json` | S5 | renderer | yes | `conversations`: `{ id, title, createdAt, model, messages: { role: 'user' \| 'assistant', content, at }[] }[]`. Never holds the API key. |

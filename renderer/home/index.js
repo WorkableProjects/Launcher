@@ -53,7 +53,7 @@ function svgSearch() {
 }
 
 export async function mount(ctx) {
-  const { api, bus, slot } = ctx;
+  const { api, bus, slot, shell } = ctx;
   const t0 = performance.now();
 
   // Subscribe before the first await.
@@ -223,8 +223,21 @@ export async function mount(ctx) {
     }
     head.append(icon);
     const nm = el('div', 'tile-name');
-    nm.append(el('h3', 'tile-title', r.title), el('span', 'tile-host', hostOf(r.url)));
+    const hostEl = el('span', 'tile-host', hostOf(r.url));
+    hostEl.title = r.url;
+    nm.append(el('h3', 'tile-title', r.title), hostEl);
     head.append(nm);
+    const extBtn = el('button', 'tile-ext');
+    extBtn.type = 'button';
+    extBtn.setAttribute('aria-label', 'Open ' + r.title + ' in external browser');
+    extBtn.title = 'Open in external browser';
+    extBtn.append(svgArrow());
+    extBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openExternal(r.url);
+    });
+    head.append(extBtn);
     a.append(head);
 
     a.append(el('p', 'tile-desc', r.description || 'No description yet.'));
@@ -232,7 +245,7 @@ export async function mount(ctx) {
     const f = el('div', 'tile-foot');
     const meta = el('div', 'tile-meta');
     if (r.language) meta.append(el('span', 'chip', r.language));
-    meta.append(el('span', null, 'Updated ' + relTime(r.pushedAt)));
+    meta.append(el('span', 'tnum', 'Updated ' + relTime(r.pushedAt)));
     f.append(meta);
     const open = el('span', 'open', 'Open');
     open.append(svgArrow());
@@ -241,13 +254,38 @@ export async function mount(ctx) {
     return a;
   }
 
+  let lastMatched = [];
+  const noResults = el('div', 'empty-state');
+  noResults.hidden = true;
+  const noResTitle = el('p', 'empty-state-title', 'No matching apps');
+  const noResDesc = el('p', 'empty-state-desc', 'Try another search term or clear the filter.');
+  const noResActions = el('div', 'home-empty-actions');
+  const clearBtn = el('button', 'btn btn-secondary btn-sm', 'Clear search');
+  clearBtn.type = 'button';
+  clearBtn.addEventListener('click', () => {
+    q.value = '';
+    render();
+    q.focus();
+  });
+  const chatBtn = el('button', 'btn btn-ghost btn-sm', 'Open AI Chat');
+  chatBtn.type = 'button';
+  chatBtn.addEventListener('click', () => {
+    if (shell && shell.openTool) shell.openTool('chat').catch(() => {});
+  });
+  noResActions.append(clearBtn, chatBtn);
+  noResults.append(noResTitle, noResDesc, noResActions);
+  grid.after(noResults);
+
   function render() {
     const linked = filterRepos(repos, q.value);
     const rest = filterRepos(unlinked, q.value);
+    lastMatched = linked;
     grid.replaceChildren(...linked.map(tileFor));
 
+    const hasQuery = Boolean(q.value.trim());
+    noResults.hidden = !(hasQuery && !linked.length && !loading);
     if (!linked.length && !loading) {
-      setStatus(q.value.trim() ? 'No apps match "' + q.value + '".' : 'No launchable apps yet.');
+      setStatus(hasQuery ? '' : 'No launchable apps yet.');
     } else if (!statusIsError && !loading) {
       setStatus('');
     }
@@ -361,13 +399,26 @@ export async function mount(ctx) {
   }
 
   /* ---------- Events ---------- */
-  q.addEventListener('input', render);
+  let searchTimer = null;
+  q.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(render, 100);
+  });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      clearTimeout(searchTimer);
       q.value = '';
       render();
       q.blur();
       e.stopPropagation();
+    } else if (e.key === 'Enter') {
+      clearTimeout(searchTimer);
+      render();
+      if (lastMatched.length) {
+        e.preventDefault();
+        const firstTile = grid.querySelector('.tile');
+        openTile(lastMatched[0], firstTile || q, e.metaKey || e.ctrlKey);
+      }
     }
   });
   document.addEventListener('keydown', (e) => {

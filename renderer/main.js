@@ -13,6 +13,7 @@
 const C = window.LAUNCHER_CONTRACT;
 const api = window.launcher;
 const started = performance.now();
+performance.mark('launcher:shell-start');
 const $ = (id) => document.getElementById(id);
 
 /* ---------- Bus ---------- */
@@ -101,9 +102,9 @@ async function openTool(id) {
 }
 
 /* ---------- Toasts ---------- */
-function toast({ text, action, timeout = 6000 } = {}) {
+function toast({ text, tone, action, timeout = 6000 } = {}) {
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = 'toast' + (tone ? ' toast-' + tone : '');
   const span = document.createElement('span');
   span.textContent = text;
   el.append(span);
@@ -124,9 +125,64 @@ function toast({ text, action, timeout = 6000 } = {}) {
 }
 bus.on('toast', (p) => toast(p));
 
+/* ---------- Confirmation dialog ---------- */
+function confirmDialog({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', destructive = false } = {}) {
+  return new Promise((resolve) => {
+    const prevFocus = document.activeElement;
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    const dialog = document.createElement('div');
+    dialog.className = 'modal';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const heading = document.createElement('h2');
+    heading.className = 'modal-title';
+    heading.textContent = title || 'Confirm action';
+    const body = document.createElement('p');
+    body.className = 'modal-body';
+    body.textContent = message || '';
+    const actions = document.createElement('div');
+    actions.className = 'modal-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-secondary';
+    cancelBtn.textContent = cancelLabel;
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn ' + (destructive ? 'btn-danger' : 'btn-primary');
+    okBtn.textContent = confirmLabel;
+    actions.append(cancelBtn, okBtn);
+    dialog.append(heading, body, actions);
+    backdrop.append(dialog);
+
+    const finish = (result) => {
+      document.removeEventListener('keydown', onKey, true);
+      backdrop.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      resolve(result);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        finish(false);
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) finish(false);
+    });
+    cancelBtn.addEventListener('click', () => finish(false));
+    okBtn.addEventListener('click', () => finish(true));
+    document.body.append(backdrop);
+    (destructive ? cancelBtn : okBtn).focus();
+  });
+}
+
 /* ---------- Sidebar ---------- */
-function setSidebar(open) {
-  $('shell').classList.toggle('sidebar-closed', !open);
+function setSidebar(open, { rail = false } = {}) {
+  $('shell').classList.toggle('sidebar-closed', !open && !rail);
+  $('shell').classList.toggle('sidebar-rail', Boolean(rail));
   reportBounds();
 }
 
@@ -167,6 +223,7 @@ const shell = {
   openTool,
   tools: toolMeta.map((t) => ({ id: t.id, title: t.title })),
   toast,
+  confirm: confirmDialog,
   setSidebar,
 };
 
@@ -222,6 +279,8 @@ if (!api || !C) {
     // Without an intro module nobody else would say the intro is over.
     if (!mounted.includes('intro')) bus.emit('intro:done', { skipped: true });
     reportBounds();
+    performance.mark('launcher:shell-ready');
+    performance.measure('launcher:startup', 'launcher:shell-start', 'launcher:shell-ready');
     api.app.rendererReady({ mounted, failed, ms: Math.round(performance.now() - started) });
   });
 }

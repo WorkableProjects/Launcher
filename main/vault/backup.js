@@ -2,7 +2,9 @@
 'use strict';
 
 const nodeCrypto = require('node:crypto');
+const { promisify } = require('node:util');
 
+const scryptAsync = promisify(nodeCrypto.scrypt);
 const MIN_PASSPHRASE = 8;
 const SCRYPT = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 
@@ -17,15 +19,16 @@ function checkPassphrase(p) {
 }
 
 function deriveKey(passphrase, salt) {
-  return nodeCrypto.scryptSync(passphrase, salt, 32, SCRYPT);
+  return scryptAsync(passphrase, salt, 32, SCRYPT);
 }
 
 // payload: { vault: { settings, entries: [{ repo, area, key, value, savedAt }] }, secrets: { name: value } }
-function encryptBackup(payload, passphrase) {
+async function encryptBackup(payload, passphrase) {
   checkPassphrase(passphrase);
   const salt = nodeCrypto.randomBytes(16);
   const iv = nodeCrypto.randomBytes(12);
-  const cipher = nodeCrypto.createCipheriv('aes-256-gcm', deriveKey(passphrase, salt), iv);
+  const key = await deriveKey(passphrase, salt);
+  const cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]);
   return {
     v: 1,
@@ -50,7 +53,7 @@ function validPayload(p) {
   return Object.values(p.secrets).every((v) => typeof v === 'string');
 }
 
-function decryptBackup(file, passphrase) {
+async function decryptBackup(file, passphrase) {
   checkPassphrase(passphrase);
   if (!file || file.v !== 1 || file.kdf !== 'scrypt') throw new Error(WRONG);
   let payload;
@@ -59,7 +62,8 @@ function decryptBackup(file, passphrase) {
     const iv = Buffer.from(file.iv, 'base64');
     const tag = Buffer.from(file.tag, 'base64');
     if (salt.length !== 16 || iv.length !== 12 || tag.length !== 16) throw new Error('shape');
-    const d = nodeCrypto.createDecipheriv('aes-256-gcm', deriveKey(passphrase, salt), iv);
+    const key = await deriveKey(passphrase, salt);
+    const d = nodeCrypto.createDecipheriv('aes-256-gcm', key, iv);
     d.setAuthTag(tag);
     const text = Buffer.concat([d.update(Buffer.from(file.data, 'base64')), d.final()]).toString('utf8');
     payload = JSON.parse(text);

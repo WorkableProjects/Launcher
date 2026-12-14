@@ -69,9 +69,11 @@ async function restoreTab(api, id) {
 export async function mount(ctx) {
   const { api, bus, slot } = ctx;
   let doneSent = false;
+  let previewing = false;
   const sendDone = (skipped) => {
     if (doneSent) return;
     doneSent = true;
+    performance.mark('launcher:intro-done');
     try {
       // Read by scripts/check-s4.js.
       const d = document.documentElement.dataset;
@@ -82,6 +84,17 @@ export async function mount(ctx) {
       console.error('[intro] intro:done', e);
     }
   };
+
+  bus.on('intro:preview', () => {
+    if (previewing) return;
+    previewing = true;
+    const rem = stepBackToHome(api);
+    play(ctx, 'full', () => {}, rem)
+      .catch((e) => console.error('[intro] preview failed', e))
+      .finally(() => {
+        previewing = false;
+      });
+  });
 
   const remembered = stepBackToHome(api);
   let kind;
@@ -148,7 +161,10 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
   const cleanup = () => {
     if (cleaned) return;
     cleaned = true;
+    clearTimeout(doneTimer);
     for (const a of anims) a.cancel();
+    lockup.style.willChange = 'auto';
+    img.style.willChange = 'auto';
     slot.replaceChildren();
     restoreTab(api, rememberedTab);
   };

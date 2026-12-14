@@ -23,20 +23,35 @@ export function mount(ctx) {
     const repos = await readRepos(api);
     const items = [];
     for (const r of repos) {
-      items.push({ id: 'app:' + r.name, label: r.title || r.name, words: [r.name], group: 'Apps', hint: 'Open app', run: () => openApp(api, shell, r) });
+      items.push({ id: 'app:' + r.name, label: r.title || r.name, words: [r.name, r.url || ''], group: 'Apps', hint: 'Open app', run: () => openApp(api, shell, r) });
     }
     for (const t of shell.tools) {
       items.push({ id: 'tool:' + t.id, label: t.title, group: 'Tools', hint: 'Open tool', run: () => openToolSafe(shell, t.id) });
     }
-    items.push({ id: 'go:home', label: 'Home', group: 'Go to', run: () => shell.show('home') });
-    items.push({ id: 'go:settings', label: 'Settings', group: 'Go to', run: () => shell.show('settings') });
+    items.push({ id: 'go:home', label: 'Home', group: 'Go to', hint: '⇧⌘H', run: () => shell.show('home') });
+    items.push({ id: 'go:settings', label: 'Settings', group: 'Go to', hint: '⌘,', run: () => shell.show('settings') });
     items.push({ id: 'go:data', label: 'Saved data', group: 'Go to', run: () => shell.show('data') });
     items.push({
       id: 'act:sidebar',
       label: 'Toggle sidebar',
       group: 'Actions',
+      hint: '⇧⌘S',
       keepTab: true,
       run: () => shell.setSidebar(document.getElementById('shell').classList.contains('sidebar-closed')),
+    });
+    items.push({
+      id: 'act:intro',
+      label: 'Preview intro',
+      words: ['welcome', 'animation'],
+      group: 'Actions',
+      run: () => bus.emit('intro:preview', {}),
+    });
+    items.push({
+      id: 'act:status',
+      label: 'Check App Status',
+      words: ['ping', 'health'],
+      group: 'Actions',
+      run: () => openToolSafe(shell, 'status'),
     });
     return items;
   }

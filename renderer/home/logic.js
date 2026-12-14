@@ -130,9 +130,17 @@ export function readCache(file) {
   return { fetchedAt: file.fetchedAt || null, repos, unlinked };
 }
 
+export function searchText(r) {
+  if (!r) return '';
+  if (typeof r._search === 'string') return r._search;
+  const s = norm([r.title, r.name, r.description, r.language, r.url].filter(Boolean).join(' '));
+  r._search = s;
+  return s;
+}
+
 export function matches(r, query) {
   const q = norm(query);
-  return !q || norm(r.name + (r.description || '')).includes(q);
+  return !q || searchText(r).includes(q);
 }
 
 export function filterRepos(items, query) {

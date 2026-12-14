@@ -372,10 +372,13 @@ const BUS_EVENTS = Object.freeze([
   'profile:changed', // { name }         S2
   'intro:start', // {}                  S4
   'intro:done', // { skipped }          S4, also emitted at once when no intro plays
+  'intro:preview', // {}                S2/S6 -> S4, plays full intro without updating gate timestamp
   'home:ready', // {}                   S2, tiles rendered (S4 staggers them in)
   'tab:opening', // { repo, fromRect }  S2, just before tabs.open from a tile (S4 animates from fromRect)
   'palette:open', // {}                 S6
-  'toast', // { text, action?: { label, run } , timeout? }   any section; rendered by the shell
+  'sidebar:reset', // {}                S2 -> S6, resets sidebar layout to default
+  'ui:changed', // { pinnedApps?, recentApps?, statusByUrl? }   in-page sync between Home/Sidebar/Status
+  'toast', // { text, tone?, action?: { label, run }, timeout? }   any section; rendered by the shell
 ]);
 
 // Storage keys the vault watches, per repo (plan 3.2). Only these are ever captured.
