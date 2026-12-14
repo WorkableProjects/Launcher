@@ -291,6 +291,48 @@ document.addEventListener('pointermove', (e) => {
   });
 }, { passive: true });
 
+/* ---------- Sliding segmented thumb (v0.0.3) ----------
+   Every .seg gets one glass .seg-thumb that glides to the selected option. Modules build their
+   segmented controls however they like; this watches the DOM and keeps thumbs in place. */
+const SEG_ON = 'button[aria-checked="true"], button[aria-selected="true"], button.is-on';
+function placeThumbs() {
+  for (const seg of document.querySelectorAll('.seg')) {
+    let thumb = seg.querySelector(':scope > .seg-thumb');
+    const on = seg.querySelector(':scope > ' + SEG_ON.split(', ').join(', :scope > '));
+    if (!on || !seg.offsetParent) {
+      if (thumb) thumb.style.opacity = '0';
+      continue;
+    }
+    const fresh = !thumb;
+    if (fresh) {
+      thumb = document.createElement('span');
+      thumb.className = 'seg-thumb no-anim';
+      thumb.setAttribute('aria-hidden', 'true');
+      seg.prepend(thumb);
+      seg.classList.add('has-thumb');
+    }
+    thumb.style.opacity = '1';
+    thumb.style.width = on.offsetWidth + 'px';
+    thumb.style.height = on.offsetHeight + 'px';
+    thumb.style.transform = 'translateX(' + (on.offsetLeft - 1) + 'px)';
+    if (fresh) requestAnimationFrame(() => thumb.classList.remove('no-anim'));
+  }
+}
+let thumbFrame = 0;
+const queueThumbs = () => {
+  if (!thumbFrame) thumbFrame = requestAnimationFrame(() => { thumbFrame = 0; placeThumbs(); });
+};
+new MutationObserver((records) => {
+  for (const r of records) {
+    const t = r.target;
+    if (t.nodeType === 1 && (t.classList.contains('seg') || (t.parentElement && t.parentElement.classList.contains('seg')) || ((r.type === 'childList' || r.attributeName === 'hidden') && t.querySelector && t.querySelector('.seg')))) {
+      queueThumbs();
+      return;
+    }
+  }
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-checked', 'aria-selected', 'class', 'hidden'] });
+window.addEventListener('resize', queueThumbs);
+
 if (!api || !C) {
   document.body.textContent = 'The launcher could not start: preload or contract missing.';
 } else {

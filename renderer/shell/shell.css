@@ -5,20 +5,19 @@ body {
   margin: 0; overflow: hidden;
   background: var(--surface-chrome); color: var(--ink);
   font: var(--type-body);
-  -webkit-font-smoothing: antialiased;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
   transition: background-color var(--dur-theme) var(--ease), color var(--dur-theme) var(--ease);
 }
 button, input, textarea, select { font: inherit; color: inherit; }
-:focus-visible { outline: var(--border-bold) solid var(--focus-ring); outline-offset: 2px; }
+:focus-visible { outline: var(--border-bold) solid color-mix(in srgb, var(--focus-ring) 60%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
 [hidden] { display: none !important; }
 
-/* Quiet scrollbars */
-::-webkit-scrollbar { width: 8px; height: 8px; }
+/* Quiet scrollbars: 6px, thumb shows only while the area is hovered. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb {
-  background: var(--hair);
-  border-radius: var(--radius-pill);
-}
+::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-pill); }
+:hover::-webkit-scrollbar-thumb { background: var(--hair); }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
 .tnum { font-variant-numeric: tabular-nums; }
@@ -217,7 +216,8 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .kbd {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
   border: var(--border-hair) solid var(--hair); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--ink-muted); font: 500 11px/1 var(--font-sans);
+  background: var(--surface-raised); color: var(--ink-muted); font: 500 11px/1 var(--font-mono);
+  box-shadow: inset 0 -1px 0 var(--hair), inset 0 1px 0 var(--highlight);
 }
 
 /* Segmented control: role="radiogroup" with buttons role="radio" aria-checked, or role="tablist"
@@ -350,6 +350,59 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 @keyframes modal-in { from { opacity: 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.95); } }
 
+/* ---------- Liquid glass (v0.0.3, DESIGN.md "Glass") ----------
+   A material, not a colour: it blurs and saturates what is behind it, carries a bright specular
+   rim along the top edge, a faint inner rim all round, and a soft sheen over its upper half.
+   Use it for things that float (palette, menus, dialogs, toasts) and for glass controls. */
+.glass, .menu, .modal, .toast {
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 55%), var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: var(--border-hair) solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-specular), inset 0 0 0 1px var(--glass-clear), var(--shadow-pop);
+}
+
+/* Glass buttons: capsule-ish, lit rim, a sheen that brightens on hover and a pressed state that
+   sinks. .btn-secondary and .btn are glass by default; .btn-primary stays solid for contrast but
+   gets the same specular rim. */
+.btn, .btn-secondary, .btn-glass {
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 60%), var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
+}
+.btn:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-glass:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 85%), var(--surface-hover);
+  border-color: var(--border-hover);
+}
+.btn:active:not(:disabled), .btn-glass:active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); transform: scale(.97); }
+.btn-primary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), var(--action);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 60%), var(--action); opacity: .92; }
+.btn-ghost { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: transparent; }
+.btn-danger { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.btn-danger:hover:not(:disabled) { background: var(--status-danger-bg); border-color: var(--status-danger); }
+.btn-pill { border-radius: var(--radius-pill); padding: 0 var(--space-4); }
+
+/* Segmented control with a sliding glass thumb (main.js places .seg-thumb under the selected
+   option and moves it with a transform). Without JS the selected option still shows its tint. */
+.seg { position: relative; isolation: isolate; }
+.seg-thumb {
+  position: absolute; top: 2px; left: 0; z-index: -1; pointer-events: none;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-active);
+  border: var(--border-hair) solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
+  transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease);
+}
+.seg-thumb.no-anim { transition: none; }
+.seg.has-thumb > button[aria-checked="true"], .seg.has-thumb > button[aria-selected="true"], .seg.has-thumb > button.is-on { background: transparent; box-shadow: none; }
+
+/* Scrim behind floating glass: soft blur of the page. */
+.modal-backdrop { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: rgba(0, 0, 0, .35); }
+
 /* Toasts: a strip under the content area, right-aligned, one style. In the layout so the native
    tab view shrinks above it instead of covering it (S9). Hidden while no toast shows. */
 .toasts {
@@ -362,9 +415,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .toast {
   display: flex; align-items: center; gap: var(--space-4);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  background: var(--surface-panel); color: var(--ink);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
-  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-pop);
+  color: var(--ink); border-radius: var(--radius-lg);
   font: var(--type-ui);
   animation: toast-in var(--dur-enter) var(--ease) both;
 }
