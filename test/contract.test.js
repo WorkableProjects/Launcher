@@ -72,6 +72,7 @@ test('tab navigation allow-list', () => {
   assert.equal(C.isAllowedTabNavigation('not a url', start), false);
   assert.equal(C.isAuthPopup('https://discord.com/oauth2/authorize?x=1'), true);
   assert.equal(C.isAuthPopup('https://discord.com.evil.example/'), false);
+  assert.equal(C.isAuthPopup('https://accounts.google.com/o/oauth2/v2/auth?x=1'), true);
 });
 
 test('main modules and services line up', () => {

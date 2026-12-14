@@ -1,6 +1,6 @@
 # Launcher for macOS: build plan
 
-Branch: `app-macOS`. Status: wave 0 (S0) done, see `docs/reports/S0.md`. Waves 1 to 3 not started. `main` and its GitHub Pages deploy stay untouched.
+Branch: `app-macOS`. Status: waves 0 and 1 done (S0, S1, S2, S3, S8; reports in `docs/reports/`). Waves 2 and 3 not started. `main` and its GitHub Pages deploy stay untouched.
 
 The goal is a real macOS app that eventually replaces the web frontend. It opens from the Dock to the same home page as the frontend, opens every WorkableProjects app in browser-style tabs, remembers sign-ins and saved keys, and carries a few native tools that make it worth keeping open all day.
 

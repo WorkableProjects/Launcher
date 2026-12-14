@@ -146,8 +146,9 @@ function appPartition(repo) {
 
 // Hosts every app tab may navigate to, in addition to the tab's own start host.
 const ORG_HOSTS = Object.freeze(['workableprojects.github.io']);
-// Hosts that open in a controlled popup sharing the opener's partition (Discord OAuth for Zuno).
-const AUTH_POPUP_HOSTS = Object.freeze(['discord.com', 'discordapp.com', 'www.discord.com']);
+// Hosts that open in a controlled popup sharing the opener's partition:
+// Discord OAuth (Zuno) and Google Identity Services sign-in (Chemistry Works).
+const AUTH_POPUP_HOSTS = Object.freeze(['discord.com', 'discordapp.com', 'www.discord.com', 'accounts.google.com']);
 
 // true if `url` may load inside a tab whose start URL was `startUrl`.
 // Anything else opens in the default browser.
