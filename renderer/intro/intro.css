@@ -1,0 +1,17 @@
+/* Intro overlay (S4). Tokens only. Only opacity, transform and clip-path animate. */
+#intro { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+#intro:empty { display: none; }
+.intro-root {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: auto;
+  background: var(--surface); color: var(--ink);
+  display: grid; place-items: center;
+}
+.intro-ground { position: absolute; inset: 0; }
+.intro-layer { position: absolute; inset: 0; opacity: 0; }
+.intro-lockup { position: relative; display: flex; align-items: center; gap: var(--space-6); will-change: transform, opacity; }
+.intro-lockup.is-column { flex-direction: column; gap: var(--space-4); text-align: center; }
+.intro-mark { display: block; flex: none; will-change: transform, opacity, clip-path; }
+.intro-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.intro-name { margin: 0; font: 700 48px/1 var(--font-display); letter-spacing: -.03em; white-space: nowrap; opacity: 0; }
+.intro-tagline { margin: 0; font: 700 22px/1.15 var(--font-display); letter-spacing: -.01em; color: var(--ink-muted); opacity: 0; }
+.intro-greeting { margin: 0; font: 700 28px/1.15 var(--font-display); letter-spacing: -.02em; white-space: nowrap; opacity: 0; }

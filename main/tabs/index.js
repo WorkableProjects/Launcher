@@ -145,7 +145,9 @@ function ensureView(tab) {
 function applyVisibility() {
   for (const tab of state.tabs) {
     if (!liveContents(tab)) continue;
-    const show = contentBounds && tab.id === state.activeId && !tab.error && !tab.crashed;
+    // S4: tab-open reveal delay. A newly opened tab stays hidden until revealAt so the shell can play the grow animation.
+    const waiting = tab.revealAt && Date.now() < tab.revealAt;
+    const show = contentBounds && tab.id === state.activeId && !tab.error && !tab.crashed && !waiting;
     if (contentBounds) tab.view.setBounds(contentBounds);
     tab.view.setVisible(!!show);
   }
@@ -281,8 +283,28 @@ function confinePopup(wc, tab) {
 
 /* ---------- Operations ---------- */
 
-function open({ repo, url } = {}) {
-  const { tab } = model.openOrReuse(state, { repo, url });
+// S4: tab-open reveal delay. Keep a new tab's view hidden for REVEAL_DELAY_MS when the shell
+// sent the clicked tile's rect (it draws the grow animation meanwhile). Never for reused tabs,
+// never when the system asks for reduced motion.
+const REVEAL_DELAY_MS = 280;
+
+function prefersReducedMotion() {
+  try {
+    if (typeof electron.app.isReducedMotion === 'function') return !!electron.app.isReducedMotion();
+    const sp = electron.systemPreferences;
+    if (sp && typeof sp.getAnimationSettings === 'function') return !!sp.getAnimationSettings().prefersReducedMotion;
+  } catch {
+    // unknown: play the animation
+  }
+  return false;
+}
+
+function open({ repo, url, fromRect } = {}) {
+  const { tab, created } = model.openOrReuse(state, { repo, url });
+  if (created && fromRect && typeof fromRect === 'object' && !prefersReducedMotion()) {
+    tab.revealAt = Date.now() + REVEAL_DELAY_MS;
+    setTimeout(applyVisibility, REVEAL_DELAY_MS + 10);
+  }
   afterActivate();
   scheduleSave();
   scheduleEmit();

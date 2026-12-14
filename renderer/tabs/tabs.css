@@ -13,14 +13,16 @@
   font: 500 13px/18px var(--font-sans);
   border-bottom: var(--border-bold) solid transparent;
   cursor: default;
-  transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
+  transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease), border-color var(--dur-theme) var(--ease);
 }
 .ts-tab:hover { background: var(--surface-raised); color: var(--ink); }
 .ts-tab.is-active { background: var(--surface); color: var(--ink); border-bottom-color: var(--line); }
 .ts-tab:focus-visible { outline-offset: -4px; }
 .ts-home { flex: none; padding-right: var(--space-4); font-family: var(--font-display); font-weight: 700; }
+/* Theme cross-fade (S4): the strip's passive surfaces fade with the body. */
+.ts-site, .ts-title, .ts-mark, .pk-dialog, .pk-input, .tab-panel, .tp-line { transition: background-color var(--dur-theme) var(--ease), border-color var(--dur-theme) var(--ease), color var(--dur-theme) var(--ease); }
 .ts-tab.is-dragging { z-index: 2; background: var(--surface-raised); color: var(--ink); transition: none; }
-.ts-tab:not(.is-dragging):not(.ts-home) { transition: transform var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.ts-tab:not(.is-dragging):not(.ts-home) { transition: transform var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease), border-color var(--dur-theme) var(--ease); }
 
 .ts-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

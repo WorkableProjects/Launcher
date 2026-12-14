@@ -1,0 +1,7 @@
+/* Motion layer (S4). Tokens only. */
+.motion-grow {
+  position: fixed; z-index: 40; pointer-events: none;
+  background: var(--surface-raised);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
+  transform-origin: 0 0; will-change: transform;
+}

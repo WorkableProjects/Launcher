@@ -174,6 +174,7 @@ export async function mount(ctx) {
     const b = tile.getBoundingClientRect();
     const fromRect = { x: b.x, y: b.y, width: b.width, height: b.height, top: b.top, left: b.left, right: b.right, bottom: b.bottom };
     try {
+      bus.emit('tab:opening', { repo: r.name, fromRect });
       await api.tabs.open({ repo: r.name, url: r.url, fromRect });
     } catch (e) {
       if (isNotImplemented(e)) return openExternal(r.url);

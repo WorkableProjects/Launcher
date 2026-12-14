@@ -1,0 +1,295 @@
+// Intro (S4): the overlay in #intro. Plays Full, Welcome back or Quick (or nothing), skips on
+// any key, click or Esc, and emits intro:start and intro:done (exactly once per launch).
+// The app keeps loading underneath: nothing here waits for the animation except itself.
+import { chooseIntro, nextLaunchState, normalizeSetting, greetingLine, wipePolygon, exitTransform } from './logic.js';
+import { FULL, WELCOME, QUICK, REDUCED, STEP_FADE_MS, STEP_EVERY_MS, SKIP_FADE_MS, MARK_SIZE, TEXT_RISE_PX } from './timings.js';
+
+const THEME_ORDER = ['light', 'cyan', 'pink', 'dark'];
+const WIPE_FROM = wipePolygon(0);
+const WIPE_TO = wipePolygon(200);
+
+function loadCss() {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/renderer/intro/intro.css';
+  document.head.append(link);
+}
+
+async function pickMark() {
+  const head = await fetch('/branding/w-mark.png', { method: 'HEAD' }).catch(() => null);
+  return head && head.ok ? '/branding/w-mark.png' : '/branding/Default.png';
+}
+
+// The four theme surfaces, read from the tokens through a hidden probe element.
+function themeSurfaces() {
+  const probe = document.createElement('div');
+  probe.hidden = true;
+  document.body.append(probe);
+  const out = THEME_ORDER.map((t) => {
+    probe.dataset.theme = t;
+    return getComputedStyle(probe).getPropertyValue('--surface').trim();
+  });
+  probe.remove();
+  return out;
+}
+
+const cssVar = (name, fallback) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+
+async function readJson(api, file) {
+  try {
+    return await api.store.read(file);
+  } catch {
+    return null;
+  }
+}
+
+// Native tab views sit above the DOM: step back to Home while the overlay is up.
+async function hideTabs(api) {
+  try {
+    const snap = await api.tabs.list();
+    const remembered = snap && snap.activeId && snap.activeId !== 'home' ? snap.activeId : null;
+    if (remembered) await api.tabs.activate('home');
+    return remembered;
+  } catch {
+    return null;
+  }
+}
+
+async function restoreTab(api, id) {
+  if (!id) return;
+  try {
+    const snap = await api.tabs.list();
+    if (snap && snap.activeId === 'home' && snap.tabs.some((t) => t.id === id)) await api.tabs.activate(id);
+  } catch {
+    // nothing to restore
+  }
+}
+
+export async function mount(ctx) {
+  const { api, bus, slot } = ctx;
+  let doneSent = false;
+  const sendDone = (skipped) => {
+    if (doneSent) return;
+    doneSent = true;
+    try {
+      // Read by scripts/check-s4.js.
+      const d = document.documentElement.dataset;
+      d.introDone = skipped ? 'skipped' : 'played';
+      d.introDoneCount = String((Number(d.introDoneCount) || 0) + 1);
+      bus.emit('intro:done', { skipped: !!skipped });
+    } catch (e) {
+      console.error('[intro] intro:done', e);
+    }
+  };
+
+  let kind;
+  try {
+    loadCss();
+    const [state, settings] = await Promise.all([readJson(api, 'launch-state.json'), readJson(api, 'settings.json')]);
+    const now = Date.now();
+    kind = chooseIntro({ state, setting: normalizeSetting(settings && settings.intro), now });
+    api.store.write('launch-state.json', nextLaunchState(state, kind, now)).catch((e) => console.warn('[intro] launch-state not saved', e));
+    document.documentElement.dataset.introKind = kind;
+    if (kind === 'none') {
+      // Let sibling modules finish subscribing (they mount in parallel) before the event goes out.
+      await new Promise((r) => setTimeout(r, 0));
+      sendDone(false);
+      return;
+    }
+  } catch (e) {
+    console.error('[intro] could not start', e);
+    sendDone(true);
+    return;
+  }
+
+  // Play in the background: mount() returns now so readiness never waits for the intro.
+  play(ctx, kind, sendDone).catch((e) => {
+    console.error('[intro] failed', e);
+    slot.replaceChildren();
+    sendDone(true);
+  });
+}
+
+async function play({ api, bus, slot }, kind, sendDone) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = cssVar('--ease', 'cubic-bezier(.2, .8, .2, 1)');
+  const rememberedTab = await hideTabs(api);
+
+  /* ---------- Build the overlay (opaque from the first frame) ---------- */
+  const root = document.createElement('div');
+  root.className = 'intro-root';
+  root.setAttribute('role', 'presentation');
+  const ground = document.createElement('div');
+  ground.className = 'intro-ground';
+  const lockup = document.createElement('div');
+  lockup.className = 'intro-lockup';
+  const img = document.createElement('img');
+  img.className = 'intro-mark';
+  img.alt = '';
+  const size = MARK_SIZE[kind];
+  img.style.width = size + 'px';
+  img.style.height = size + 'px';
+  lockup.append(img);
+  root.append(ground, lockup);
+  slot.replaceChildren(root);
+  bus.emit('intro:start', {});
+
+  const anims = [];
+  let ended = false;
+  let skipped = false;
+  let doneTimer = 0;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    for (const a of anims) a.cancel();
+    slot.replaceChildren();
+    restoreTab(api, rememberedTab);
+  };
+  const detach = () => {
+    window.removeEventListener('keydown', onSkip, true);
+    window.removeEventListener('pointerdown', onSkip, true);
+  };
+  // Intro is over for the rest of the app: Home may take focus, the overlay only fades.
+  const finish = (wasSkipped) => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(doneTimer);
+    detach();
+    root.style.pointerEvents = 'none';
+    sendDone(wasSkipped);
+  };
+  function onSkip() {
+    if (ended) return;
+    skipped = true;
+    // Freeze whatever is playing and fade the whole overlay quickly.
+    for (const a of anims) {
+      try {
+        a.pause();
+      } catch {
+        // already finished
+      }
+    }
+    const current = Number(getComputedStyle(root).opacity);
+    const fade = root.animate([{ opacity: Number.isFinite(current) ? current : 1 }, { opacity: 0 }], { duration: SKIP_FADE_MS, easing: ease, fill: 'both' });
+    fade.finished.then(cleanup, cleanup);
+    finish(true);
+  }
+  window.addEventListener('keydown', onSkip, true);
+  window.addEventListener('pointerdown', onSkip, true);
+
+  // The mark: Plan 6.2. w-mark.png when it exists, else the app icon. One image, never redrawn.
+  img.src = await pickMark();
+  await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  if (kind === 'full' || kind === 'welcome') {
+    await Promise.race([document.fonts.load('700 48px "Space Grotesk"').catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+  }
+  if (ended) return;
+
+  const anim = (el, frames, start, dur, easing = ease) => {
+    const a = el.animate(frames, { duration: dur, delay: start, easing, fill: 'both' });
+    anims.push(a);
+    return a;
+  };
+  const rise = (el, [from, to]) =>
+    anim(el, [{ opacity: 0, transform: 'translateY(' + TEXT_RISE_PX + 'px)' }, { opacity: 1, transform: 'translateY(0)' }], from, to - from);
+
+  // Where the lockup travels: the tab strip, just past the traffic lights.
+  const exitTo = () => {
+    const strip = document.getElementById('tabstrip');
+    const r = strip ? strip.getBoundingClientRect() : { left: 0, top: 0, height: 40 };
+    const padLeft = strip ? parseFloat(getComputedStyle(strip).paddingLeft) || 78 : 78;
+    return { x: r.left + padLeft + 16, y: r.top + r.height / 2 };
+  };
+  const exitFrames = (scale) => {
+    const from = lockup.getBoundingClientRect();
+    const { dx, dy } = exitTransform(from, exitTo(), scale);
+    return [
+      { opacity: 1, transform: 'translate(0, 0) scale(1)' },
+      { opacity: 0, transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + scale + ')' },
+    ];
+  };
+  const fadeRoot = (start, dur) => {
+    const a = anim(root, [{ opacity: 1 }, { opacity: 0 }], start, dur);
+    a.finished.then(() => {
+      if (!skipped) cleanup();
+    }, () => {});
+    return a;
+  };
+
+  /* ---------- Reduced motion: fade in, hold, fade out ---------- */
+  if (reduced) {
+    const f = REDUCED.fadeMs;
+    const hold = REDUCED.hold[kind];
+    anim(lockup, [{ opacity: 0 }, { opacity: 1 }], 0, f, 'linear');
+    anim(lockup, [{ opacity: 1 }, { opacity: 0 }], f + hold, f, 'linear');
+    fadeRoot(f + hold, f);
+    doneTimer = setTimeout(() => finish(false), f + hold);
+    return;
+  }
+
+  /* ---------- Sequences ---------- */
+  if (kind === 'quick') {
+    const q = QUICK;
+    anim(img, [{ opacity: 0, transform: 'translateY(' + TEXT_RISE_PX + 'px)' }, { opacity: 1, transform: 'translateY(0)' }], q.fadeUp[0], q.fadeUp[1] - q.fadeUp[0]);
+    anim(lockup, exitFrames(0.3), q.exitStart, q.exitMove);
+    fadeRoot(q.fadeStart, q.fadeMs);
+    doneTimer = setTimeout(() => finish(false), q.fadeStart);
+    return;
+  }
+
+  if (kind === 'welcome') {
+    const w = WELCOME;
+    lockup.classList.add('is-column');
+    const greeting = await addGreeting();
+    anim(img, [{ clipPath: WIPE_FROM }, { clipPath: WIPE_TO }], w.wipe[0], w.wipe[1] - w.wipe[0], 'linear');
+    rise(greeting, w.greeting);
+    anim(lockup, exitFrames(0.2), w.exitStart, w.exitMove);
+    fadeRoot(w.fadeStart, w.fadeMs);
+    doneTimer = setTimeout(() => finish(false), w.fadeStart);
+    return;
+  }
+
+  // Full
+  const f = FULL;
+  const surfaces = themeSurfaces();
+  const landing = getComputedStyle(root).getPropertyValue('--surface').trim() || surfaces[0];
+  [...surfaces, landing].forEach((color, i) => {
+    const layer = document.createElement('div');
+    layer.className = 'intro-layer';
+    layer.style.background = color;
+    ground.append(layer);
+    anim(layer, [{ opacity: 0 }, { opacity: 1 }], f.steps[0] + i * STEP_EVERY_MS, STEP_FADE_MS, 'linear');
+  });
+
+  const text = document.createElement('div');
+  text.className = 'intro-text';
+  const name = document.createElement('p');
+  name.className = 'intro-name';
+  name.textContent = 'Itz Workable';
+  const tagline = document.createElement('p');
+  tagline.className = 'intro-tagline';
+  tagline.textContent = 'It works.';
+  text.append(name, tagline);
+  lockup.append(text);
+
+  // The mark starts alone at the centre; the text then sets in beside it.
+  const shift = Math.round((text.offsetWidth + parseFloat(getComputedStyle(lockup).columnGap || '0')) / 2);
+  anim(img, [{ clipPath: WIPE_FROM, transform: 'translateX(' + shift + 'px)' }, { clipPath: WIPE_TO, transform: 'translateX(' + shift + 'px)' }], f.wipe[0], f.wipe[1] - f.wipe[0], 'linear');
+  anim(img, [{ transform: 'translateX(' + shift + 'px)' }, { transform: 'translateX(0)' }], f.name[0], f.name[1] - f.name[0]);
+  rise(name, f.name);
+  rise(tagline, f.tagline);
+  anim(lockup, exitFrames(0.2), f.exitStart, f.exitMove);
+  fadeRoot(f.fadeStart, f.fadeMs);
+  doneTimer = setTimeout(() => finish(false), f.fadeStart);
+
+  async function addGreeting() {
+    const profile = await readJson(api, 'profile.json');
+    const p = document.createElement('p');
+    p.className = 'intro-greeting';
+    p.textContent = greetingLine(profile && profile.name, new Date().getHours());
+    lockup.append(p);
+    return p;
+  }
+}

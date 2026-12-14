@@ -16,6 +16,11 @@
 #settings input:disabled { opacity: .5; }
 #settings .row { display: flex; gap: var(--space-2); }
 
+/* Theme cross-fade (S4). */
+#settings :where(input, .segmented, .note, label, .h2, .display) {
+  transition: background-color var(--dur-theme) var(--ease), border-color var(--dur-theme) var(--ease), color var(--dur-theme) var(--ease);
+}
+
 #settings .segmented {
   display: inline-flex; padding: 2px; gap: 2px;
   background: var(--surface-raised); border-radius: var(--radius-md);
@@ -24,8 +29,9 @@
 #settings .segmented button {
   border: 0; background: transparent; cursor: pointer;
   font: 600 13px/18px var(--font-sans); padding: 5px 12px; border-radius: var(--radius-sm);
-  color: var(--ink-muted); transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
+  color: var(--ink-muted); transition: transform var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
 }
+#settings .segmented button:active { transform: translateY(1px); }
 #settings .segmented button:hover { color: var(--ink); }
 #settings .segmented button[aria-checked="true"] { background: var(--action); color: var(--on-action); }
 
@@ -34,9 +40,10 @@
   background: var(--action); color: var(--on-action);
   border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
   font: 600 13px/18px var(--font-sans);
-  transition: opacity var(--dur-press) var(--ease);
+  transition: transform var(--dur-press) var(--ease), opacity var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
 }
 #settings .btn:hover { opacity: .88; }
+#settings .btn:active { transform: translateY(1px); }
 #settings .btn-ghost { background: transparent; color: var(--ink); }
 #settings .btn-ghost:hover { background: var(--action); color: var(--on-action); opacity: 1; }
 #settings .btn:disabled { opacity: .5; cursor: default; }
