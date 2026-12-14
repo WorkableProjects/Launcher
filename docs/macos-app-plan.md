@@ -1,6 +1,6 @@
 # Launcher for macOS: build plan
 
-Branch: `app-macOS`. Status: all waves done (S0 to S9). The final review is in `docs/reports/final.md`, with the green macOS build and what still needs a human on a real Mac. `main` and its GitHub Pages deploy stay untouched.
+Branch: `app-macOS`. Status: all waves done (S0 to S9). The final review is in `docs/reports/final.md`; what is left to finish (release, real-Mac checks, decisions, assets, merge) is in `docs/macOSapp/finish-plan.md`. `main` and its GitHub Pages deploy stay untouched.
 
 The goal is a real macOS app that eventually replaces the web frontend. It opens from the Dock to the same home page as the frontend, opens every WorkableProjects app in browser-style tabs, remembers sign-ins and saved keys, and carries a few native tools that make it worth keeping open all day.
 
