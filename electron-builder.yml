@@ -1,0 +1,34 @@
+# electron-builder config (S0 base). S8 owns the DMG section, icons and the CI workflow.
+appId: com.workableprojects.launcher
+productName: Itz Workable Launcher
+copyright: WorkableProjects
+directories:
+  output: dist
+  buildResources: build
+# Only what the app needs at runtime goes into the bundle.
+files:
+  - package.json
+  - main/**
+  - preload/**
+  - renderer/**
+  - shared/**
+  - assets/**
+  - public/**
+  - branding/**
+  - "!**/.gitkeep"
+  - "!**/*.md"
+asar: true
+mac:
+  category: public.app-category.productivity
+  minimumSystemVersion: "12.0"
+  target:
+    - target: dmg
+      arch: universal
+    - target: zip
+      arch: universal
+  # No Developer ID: ad-hoc signature only (plan section 1).
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+dmg:
+  title: Itz Workable Launcher

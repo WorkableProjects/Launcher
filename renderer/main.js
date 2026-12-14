@@ -1,0 +1,212 @@
+// Shell bootstrap (S0): bus, view switching, toasts, tab-area bounds, module mounting.
+// Sections plug in through the entries in shared/contract.js (RENDERER_MODULES and TOOLS).
+//
+// A module entry exports mount(ctx), sync or async. A tool entry exports `tool`:
+//   { id, title, keywords?, mount(el, ctx), unmount?() }
+// Modules mount in parallel: subscribe to bus events before the first await in mount().
+// ctx = { api, slot, bus, shell }
+//   api    window.launcher (the preload API)
+//   slot   the module's element, or null for modules without a slot
+//   bus    { on(event, cb) -> off, emit(event, payload) }   events: contract BUS_EVENTS
+//   shell  { show(view, opts), current(), openTool(id), tools, toast(opts), setSidebar(open) }
+
+const C = window.LAUNCHER_CONTRACT;
+const api = window.launcher;
+const started = performance.now();
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Bus ---------- */
+const listeners = new Map();
+const bus = {
+  on(event, cb) {
+    if (!C.BUS_EVENTS.includes(event)) throw new Error('[INVALID] unknown bus event: ' + event);
+    if (!listeners.has(event)) listeners.set(event, new Set());
+    listeners.get(event).add(cb);
+    return () => listeners.get(event).delete(cb);
+  },
+  emit(event, payload) {
+    if (!C.BUS_EVENTS.includes(event)) throw new Error('[INVALID] unknown bus event: ' + event);
+    for (const cb of listeners.get(event) || []) {
+      try {
+        cb(payload || {});
+      } catch (e) {
+        console.error('[bus]', event, e);
+      }
+    }
+  },
+};
+
+/* ---------- Views ---------- */
+const VIEWS = ['home', 'settings', 'data', 'tool'];
+let currentView = { view: 'home' };
+let activeTool = null; // { id, tool }
+
+async function show(view, opts = {}) {
+  if (!VIEWS.includes(view)) throw new Error('[INVALID] unknown view: ' + view);
+  if (view === 'tool') {
+    await openTool(opts.tool);
+    return;
+  }
+  setView(view);
+}
+
+function setView(view, tool) {
+  for (const pane of document.querySelectorAll('[data-view]')) pane.hidden = pane.dataset.view !== view;
+  currentView = tool ? { view, tool } : { view };
+  // Shell views sit under the Home tab, so app tabs step aside.
+  if (api.tabs && api.tabs.activate) api.tabs.activate('home').catch(() => {});
+  bus.emit('view:shown', currentView);
+}
+
+/* ---------- Tools ---------- */
+const toolMeta = C.TOOLS.map((t) => ({ id: t.id, entry: t.entry }));
+const toolCache = new Map();
+
+async function loadTool(id) {
+  if (toolCache.has(id)) return toolCache.get(id);
+  const meta = toolMeta.find((t) => t.id === id);
+  if (!meta) throw new Error('[INVALID] unknown tool: ' + id);
+  const mod = await importIfPresent(meta.entry);
+  if (!mod || !mod.tool) throw new Error('[NOT_IMPLEMENTED] tool ' + id);
+  toolCache.set(id, mod.tool);
+  return mod.tool;
+}
+
+async function openTool(id) {
+  const el = $('tool');
+  const tool = await loadTool(id);
+  if (!activeTool || activeTool.id !== id) {
+    if (activeTool && typeof activeTool.tool.unmount === 'function') activeTool.tool.unmount();
+    el.replaceChildren();
+    el.setAttribute('aria-label', tool.title);
+    await tool.mount(el, makeCtx(el));
+    activeTool = { id, tool };
+  }
+  setView('tool', id);
+}
+
+/* ---------- Toasts ---------- */
+function toast({ text, action, timeout = 6000 } = {}) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const span = document.createElement('span');
+  span.textContent = text;
+  el.append(span);
+  const close = () => el.remove();
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = action.label;
+    b.addEventListener('click', () => {
+      close();
+      action.run();
+    });
+    el.append(b);
+  }
+  $('toasts').append(el);
+  if (timeout) setTimeout(close, timeout);
+  return close;
+}
+bus.on('toast', (p) => toast(p));
+
+/* ---------- Sidebar ---------- */
+function setSidebar(open) {
+  $('shell').classList.toggle('sidebar-closed', !open);
+  reportBounds();
+}
+
+/* ---------- Tab content bounds ---------- */
+function reportBounds() {
+  if (!api.tabs || !api.tabs.setContentBounds) return;
+  const r = $('view').getBoundingClientRect();
+  api.tabs.setContentBounds({
+    x: Math.round(r.left),
+    y: Math.round(r.top),
+    width: Math.round(r.width),
+    height: Math.round(r.height),
+  });
+}
+new ResizeObserver(reportBounds).observe($('view'));
+window.addEventListener('resize', reportBounds);
+
+/* ---------- Menu commands handled by the shell ---------- */
+if (api.on) {
+  api.on('menu:command', ({ command, tool }) => {
+    if (command === 'view:home') show('home');
+    else if (command === 'view:settings') show('settings');
+    else if (command === 'view:data') show('data');
+    else if (command === 'tool:open' && tool) openTool(tool).catch((e) => toast({ text: errorText(e) }));
+    else if (command === 'sidebar:toggle') setSidebar($('shell').classList.contains('sidebar-closed'));
+    else if (command === 'palette:open') bus.emit('palette:open');
+  });
+}
+
+function errorText(e) {
+  return String((e && e.message) || e).replace(/^\[[A-Z_]+\]\s*/, '');
+}
+
+/* ---------- Mounting ---------- */
+const shell = {
+  show,
+  current: () => ({ ...currentView }),
+  openTool,
+  tools: toolMeta.map((t) => t.id),
+  toast,
+  setSidebar,
+};
+
+function makeCtx(slot) {
+  return { api, slot, bus, shell };
+}
+
+async function importIfPresent(entry) {
+  const url = '/' + entry;
+  const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
+  if (!head || !head.ok) return null;
+  return import(url);
+}
+
+async function mountAll() {
+  const mounted = [];
+  const failed = [];
+  await Promise.all(
+    C.RENDERER_MODULES.map(async (m) => {
+      const slot = m.slot ? $(m.slot) : null;
+      try {
+        const mod = await importIfPresent(m.entry);
+        if (!mod) {
+          if (slot && m.slot !== 'toasts') emptySlot(slot, m.id);
+          return;
+        }
+        if (typeof mod.mount !== 'function') throw new Error('no mount() export');
+        await mod.mount(makeCtx(slot));
+        mounted.push(m.id);
+      } catch (e) {
+        console.error('[shell] mount failed:', m.id, e);
+        failed.push({ id: m.id, error: errorText(e) });
+      }
+    }),
+  );
+  return { mounted, failed };
+}
+
+// Placeholder for a slot whose section is not built yet. Only ever seen during the build.
+function emptySlot(slot, id) {
+  if (['home', 'settings', 'data'].includes(id)) {
+    const p = document.createElement('p');
+    p.className = 'slot-empty';
+    p.textContent = 'Not built yet: ' + id + '.';
+    slot.replaceChildren(p);
+  }
+}
+
+if (!api || !C) {
+  document.body.textContent = 'The launcher could not start: preload or contract missing.';
+} else {
+  mountAll().then(({ mounted, failed }) => {
+    // Without an intro module nobody else would say the intro is over.
+    if (!mounted.includes('intro')) bus.emit('intro:done', { skipped: true });
+    reportBounds();
+    api.app.rendererReady({ mounted, failed, ms: Math.round(performance.now() - started) });
+  });
+}

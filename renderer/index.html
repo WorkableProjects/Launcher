@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <!-- Shell page. S0 owns the structure: the slot ids, data-view sections and script tags below
+       are part of the contract (shared/contract.js RENDERER_MODULES). S2 owns the home markup
+       inside #home and may add <link> tags for its own styles. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Itz Workable Launcher</title>
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/renderer/shell/shell.css">
+  <script src="/shared/contract.js"></script>
+  <script type="module" src="/renderer/main.js"></script>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <header class="tabstrip" id="tabstrip" data-slot="tabstrip"></header>
+    <div class="shell-body">
+      <aside class="sidebar" id="sidebar" data-slot="sidebar" aria-label="Tools"></aside>
+      <main class="view" id="view">
+        <section class="view-pane" data-view="home" id="home" data-slot="home" aria-label="Home"></section>
+        <section class="view-pane" data-view="settings" id="settings" data-slot="settings" aria-label="Settings" hidden></section>
+        <section class="view-pane" data-view="data" id="data" data-slot="data" aria-label="Saved data" hidden></section>
+        <section class="view-pane" data-view="tool" id="tool" data-slot="tool" hidden></section>
+      </main>
+    </div>
+  </div>
+  <div id="palette" data-slot="palette"></div>
+  <div class="toasts" id="toasts" data-slot="toasts" role="status" aria-live="polite"></div>
+  <div id="intro" data-slot="intro"></div>
+</body>
+</html>

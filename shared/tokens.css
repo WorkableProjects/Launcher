@@ -1,0 +1,83 @@
+/* Itz Workable design tokens for the macOS app (S0).
+   Same values as the frontend's styles.css on main. Every section uses these variables;
+   no section adds colours or copies values. Change only through the orchestrator. */
+
+/* ---------- Bundled fonts (no CDN) ---------- */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: block; src: url("fonts/inter-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: block; src: url("fonts/inter-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: block; src: url("fonts/inter-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 500; font-display: block; src: url("fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 700; font-display: block; src: url("fonts/space-grotesk-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  /* Brand */
+  --brand-cyan: #5ce1e6;
+  --brand-pink: #ff009d;
+
+  /* Type */
+  --font-display: "Space Grotesk", -apple-system, system-ui, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Spacing scale: 4 / 8 / 16 / 24 / 40 / 64 */
+  --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px; --space-10: 40px; --space-16: 64px;
+
+  /* Shape */
+  --radius-sm: 2px; --radius-md: 4px;
+  --border-hair: 1px; --border-bold: 2px;
+
+  /* Layout */
+  --content-max: 1120px;
+  --tabstrip-height: 40px;
+  --traffic-lights-inset: 78px; /* hidden-inset title bar: room for the window buttons */
+  --sidebar-width: 240px;
+
+  /* Motion (plan 4.5): one curve, fixed durations */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-press: 120ms;
+  --dur-hover: 200ms;
+  --dur-tab: 300ms;
+  --dur-theme: 400ms;
+  --dur-enter: 500ms;
+  --stagger: 45ms;
+  --lift: -2px;      /* tiles lift on hover */
+  --zoom: 1.02;      /* logos zoom inside their frame */
+}
+
+/* ---------- Themes ---------- */
+:root, [data-theme="light"] {
+  --surface: #ffffff; --surface-raised: #f2f2f2; --mark: #000000;
+  --ink: #000000; --ink-muted: #4a4a4a; --line: #000000;
+  --action: #000000; --on-action: #ffffff;
+  --bar: rgba(255, 255, 255, .72); --hair: rgba(0, 0, 0, .12);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --surface: #000000; --surface-raised: #151515; --mark: #ffffff;
+  --ink: #ffffff; --ink-muted: #b3b3b3; --line: #ffffff;
+  --action: #ffffff; --on-action: #000000;
+  --bar: rgba(0, 0, 0, .72); --hair: rgba(255, 255, 255, .16);
+  color-scheme: dark;
+}
+[data-theme="cyan"] {
+  --surface: #5ce1e6; --surface-raised: #8debef; --mark: #ff009d;
+  --ink: #0a0a0a; --ink-muted: #333333; --line: #0a0a0a;
+  --action: #0a0a0a; --on-action: #5ce1e6;
+  --bar: rgba(92, 225, 230, .78); --hair: rgba(10, 10, 10, .18);
+  color-scheme: light;
+}
+[data-theme="pink"] {
+  --surface: #ff009d; --surface-raised: #ff4db9; --mark: #5ce1e6;
+  --ink: #0a0a0a; --ink-muted: #1a1a1a; --line: #0a0a0a;
+  --action: #0a0a0a; --on-action: #ff009d;
+  --bar: rgba(255, 0, 157, .78); --hair: rgba(10, 10, 10, .22);
+  color-scheme: light;
+}
+
+/* ---------- Reduced motion: instant, or a short fade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms; --dur-hover: 0ms; --dur-tab: 0ms; --dur-enter: 150ms; --dur-theme: 150ms;
+    --stagger: 0ms; --lift: 0px; --zoom: 1;
+  }
+}

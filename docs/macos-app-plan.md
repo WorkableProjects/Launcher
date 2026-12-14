@@ -1,6 +1,6 @@
 # Launcher for macOS: build plan
 
-Branch: `app-macOS`. Status: plan only, nothing built yet. `main` and its GitHub Pages deploy stay untouched.
+Branch: `app-macOS`. Status: wave 0 (S0) done, see `docs/reports/S0.md`. Waves 1 to 3 not started. `main` and its GitHub Pages deploy stay untouched.
 
 The goal is a real macOS app that eventually replaces the web frontend. It opens from the Dock to the same home page as the frontend, opens every WorkableProjects app in browser-style tabs, remembers sign-ins and saved keys, and carries a few native tools that make it worth keeping open all day.
 
@@ -244,7 +244,8 @@ This section is written for an orchestrating agent. The orchestrator reads the w
 
 ### 9.1 Rules for every agent
 - Work only on branch `app-macOS`. Do not touch `main`. Do not open a pull request, create a release, or push a tag unless the owner asks.
-- A subagent starts with no memory of this conversation. Its brief is its section below, plus this plan, plus the contract from Section 0. It must read those first.
+- A subagent starts with no memory of this conversation. Its brief is its section below, plus this plan, plus the contract from Section 0 (`shared/contract.js`, `shared/store-schema.md`, `docs/reports/S0.md`). It must read those first.
+- Every section adds its own tests under `test/` (named after the section, e.g. `test/s1-tabs.test.js`) and keeps `npm test`, `npm run lint` and `npm run smoke` green.
 - **Own your files.** A section may only create or edit the paths listed under "Owns". If it needs a change elsewhere, it stops and reports to the orchestrator, who decides.
 - **Do not change the logos** in `branding/`. Never recolour, redraw or replace them (section 6).
 - Never delete or weaken a test to get green, never silence an error, and never skip a failing check. Report it instead.
@@ -257,13 +258,13 @@ This section is written for an orchestrating agent. The orchestrator reads the w
 
 | # | Section | Owns (paths) | Depends on | Tier |
 |---|---|---|---|---|
-| **S0** | **Foundation and contract** | `package.json`, `electron-builder` config, `main/index.js`, `shared/contract.js`, `shared/store-schema.md`, `shared/tokens.css`, lint and test setup, empty folder skeleton | none | Orchestrator itself |
+| **S0** | **Foundation and contract** | `package.json`, `electron-builder.yml` (base), `main/index.js`, `main/store.js`, `preload/index.js`, `shared/` (contract, store schema, tokens, fonts), `renderer/main.js`, `renderer/shell/`, the structure of `renderer/index.html` (slots and script tags), `eslint.config.js`, `test/contract.test.js`, `test/store.test.js`, `scripts/smoke.js`, empty folder skeleton | none | Orchestrator itself (done) |
 | **S1** | **Shell and tabs** | `main/tabs/`, `main/window.js`, `main/menu.js`, `renderer/tabs/` | S0 | Sonnet |
-| **S2** | **Home and first-run** | `renderer/home/`, `renderer/index.html`, `renderer/settings/`, themes, name prompt, GitHub token in Keychain | S0 | Sonnet |
-| **S3** | **Saved data and vault** | `main/vault/`, `main/session.js`, `renderer/data/` | S0 | Sonnet |
+| **S2** | **Home and first-run** | `renderer/home/`, the home markup inside `#home` of `renderer/index.html` (slot structure belongs to S0), `renderer/settings/`, themes, name prompt, GitHub token in Keychain | S0 | Sonnet |
+| **S3** | **Saved data and vault** | `main/vault/`, `main/session.js`, `preload/tab.js`, `renderer/data/` | S0 | Sonnet |
 | **S4** | **Intro and motion** | `renderer/intro/`, `renderer/motion/` | S0, S2 | Sonnet |
 | **S5** | **Tools A: AI Chat and Webhooks** | `renderer/tools/chat/`, `renderer/tools/webhooks/`, `main/tools/chat.js`, `main/tools/webhooks.js` | S0, S3 | Sonnet |
-| **S6** | **Tools B: Notes, Status, utilities, Quick Launch** | `renderer/tools/notes/`, `renderer/tools/status/`, `renderer/tools/utils/`, `main/tray.js`, `main/hotkey.js`, `renderer/palette/` | S0, S1 | Sonnet |
+| **S6** | **Tools B: Notes, Status, utilities, Quick Launch** | `renderer/tools/notes/`, `renderer/tools/status/`, `renderer/tools/utils/`, `main/tools/status.js`, `main/tray.js`, `main/hotkey.js`, `renderer/palette/`, `renderer/sidebar/` | S0, S1 | Sonnet |
 | **S7** | **Updater** | `main/updater/`, update toast in `renderer/updates/` | S0, S8 | Sonnet |
 | **S8** | **Build, packaging and branding pipeline** | `.github/workflows/mac-build.yml`, `scripts/build-icons.js`, DMG config, `README.md` install steps, Dock icon swap in `main/dock-icon.js` | S0 | Sonnet (Haiku for README and DMG text) |
 | **S9** | **Final integration and review** | everything, to fix issues | all of the above | Orchestrator or one final review agent (9.5) |
