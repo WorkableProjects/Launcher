@@ -1,0 +1,42 @@
+/* Settings view (S2). Scoped under #settings, tokens only. */
+#settings.settings-pending { opacity: 0; }
+#settings { transition: opacity var(--dur-enter) var(--ease); }
+#settings .settings-inner { max-width: 640px; margin: 0 auto; padding: var(--space-10) var(--space-4) var(--space-16); }
+#settings .display { font: 700 clamp(32px, 5vw, 48px)/1 var(--font-display); letter-spacing: -.03em; margin: 0 0 var(--space-10); }
+#settings .group { margin: 0 0 var(--space-10); display: grid; gap: var(--space-2); justify-items: start; }
+#settings .h2 { font: 700 22px/1.15 var(--font-display); letter-spacing: -.01em; margin: 0 0 var(--space-2); }
+#settings label { font: 600 13px/18px var(--font-sans); }
+#settings .note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+#settings .note:empty { display: none; }
+
+#settings input[type="text"], #settings input[type="password"] {
+  width: 100%; max-width: 380px; height: 44px; padding: 0 var(--space-4);
+  background: var(--surface-raised); border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+}
+#settings input:disabled { opacity: .5; }
+#settings .row { display: flex; gap: var(--space-2); }
+
+#settings .segmented {
+  display: inline-flex; padding: 2px; gap: 2px;
+  background: var(--surface-raised); border-radius: var(--radius-md);
+  border: var(--border-hair) solid var(--hair);
+}
+#settings .segmented button {
+  border: 0; background: transparent; cursor: pointer;
+  font: 600 13px/18px var(--font-sans); padding: 5px 12px; border-radius: var(--radius-sm);
+  color: var(--ink-muted); transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
+}
+#settings .segmented button:hover { color: var(--ink); }
+#settings .segmented button[aria-checked="true"] { background: var(--action); color: var(--on-action); }
+
+#settings .btn {
+  height: 36px; padding: 0 var(--space-4); cursor: pointer;
+  background: var(--action); color: var(--on-action);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
+  font: 600 13px/18px var(--font-sans);
+  transition: opacity var(--dur-press) var(--ease);
+}
+#settings .btn:hover { opacity: .88; }
+#settings .btn-ghost { background: transparent; color: var(--ink); }
+#settings .btn-ghost:hover { background: var(--action); color: var(--on-action); opacity: 1; }
+#settings .btn:disabled { opacity: .5; cursor: default; }
