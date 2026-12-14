@@ -63,11 +63,17 @@ jobs:
         with:
           name: macos-build
           path: dist
-      - name: Create GitHub Release
+      - name: Create or update the GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
+        # A release made on GitHub first (Releases > Draft a new release) creates the tag and
+        # starts this run; then upload into it and keep its title, notes and pre-release flag.
         run: |
-          gh release create "$TAG" dist/*-universal.dmg dist/*-universal-mac.zip dist/latest.json \
-            --title "$TAG" --generate-notes
+          files=(dist/*-universal.dmg dist/*-universal-mac.zip dist/latest.json)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" --title "$TAG" --generate-notes
+          fi

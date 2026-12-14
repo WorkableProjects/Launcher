@@ -47,6 +47,9 @@ test('workflow steps appear in the required order and every action is pinned to 
   assert.ok(steps.some((s) => /package\.json/.test(s.run || '') && /TAG|tag/.test(s.run || '')), 'tag/version check');
   const rel = wf.jobs.release.steps.map((s) => s.run || '').join('\n');
   assert.match(rel, /gh release create/);
+  // A release made on GitHub first must not fail the run: upload into it instead (S9).
+  assert.match(rel, /gh release view "\$TAG"/);
+  assert.match(rel, /gh release upload "\$TAG" .*--clobber/);
 });
 
 test('upload and release carry the DMG, the zip and latest.json', () => {
