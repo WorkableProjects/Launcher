@@ -188,3 +188,25 @@ test('without secure storage nothing is saved', async () => {
   const vault = createVault({ store: memStore(), crypto: fakeCrypto(false), targets: C.VAULT_TARGETS, emit() {} });
   await assert.rejects(vault.capture(meta(fakeSender()), { ...KEY, value: '"x"' }), /\[FAILED\]/);
 });
+
+test('vault ignores and never writes into a tab that left its start host (S9)', async () => {
+  const { vault, store, events } = setup();
+  const START = 'https://workableprojects.github.io/ChemistryWorks/';
+  let url = START;
+  const s = { ...fakeSender(), getURL: () => url };
+  const m = { sender: s, tab: { tabId: 't1', repo: 'ChemistryWorks', partition: 'persist:app-x', startUrl: START } };
+  await vault.capture(m, { ...KEY, value: '"abc"' });
+  assert.equal(store.files['vault.json'].entries.length, 1);
+  await vault.setAutoRestore({ repo: 'ChemistryWorks', on: true });
+  // Same host, other path: still the app's own storage, so a wipe is reported and restored.
+  url = 'https://workableprojects.github.io/ChemistryWorks/admin';
+  await vault.capture(m, { ...KEY, value: null });
+  assert.equal(events.filter(([c]) => c === 'vault:wiped').length, 1);
+  assert.equal(s.calls.length, 1);
+  // Another host: nothing reported, nothing injected.
+  url = 'https://accounts.google.com/signin';
+  const r = await vault.capture(m, { ...KEY, value: null });
+  assert.equal(r.handled, false);
+  assert.equal(events.filter(([c]) => c === 'vault:wiped').length, 1);
+  assert.equal(s.calls.length, 1);
+});

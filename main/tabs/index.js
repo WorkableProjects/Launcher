@@ -272,6 +272,8 @@ function wire(tab, view, sess) {
 // An auth popup may visit the sign-in host and come back to the app; anything else leaves for the browser.
 function confinePopup(wc, tab) {
   const guard = (details) => {
+    // Only the popup's own page is confined; sign-in pages embed helper frames (S9).
+    if (details.isMainFrame === false) return;
     const choice = nav.decidePopupNavigation(ctx.contract, details.url, tab.startUrl);
     if (choice === 'allow') return;
     details.preventDefault();
@@ -387,7 +389,7 @@ function setContentBounds(rect) {
 function byWebContentsId(id) {
   for (const tab of state.tabs) {
     const wc = liveContents(tab);
-    if (wc && wc.id === id) return { tabId: tab.id, repo: tab.repo, partition: ctx.contract.appPartition(tab.repo) };
+    if (wc && wc.id === id) return { tabId: tab.id, repo: tab.repo, partition: ctx.contract.appPartition(tab.repo), startUrl: tab.startUrl };
   }
   return null;
 }
@@ -420,7 +422,8 @@ function register(context) {
   ctx.handle('tabs:reload', (meta, id) => reload(id));
   ctx.on('tabs:setContentBounds', (meta, rect) => setContentBounds(rect));
 
-  electron.app.on('before-quit', saveNow);
+  // Inside the quit coordinator (S9) so the last write lands before the final store flush.
+  ctx.onQuit(saveNow);
 
   if (process.env.LAUNCHER_CHECK === 's1') require('./selfcheck').start(ctx, { open, close, move, duplicate, activate, reload, snapshot, byWebContentsId, hasView, crash });
 }

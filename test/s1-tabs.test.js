@@ -96,7 +96,7 @@ test('serialize and restore round-trip', () => {
   model.activate(s, 't2');
   const saved = JSON.parse(JSON.stringify(model.serialize(s)));
   assert.equal(saved.v, 1);
-  assert.deepEqual(Object.keys(saved.tabs[0]), ['id', 'repo', 'url']);
+  assert.deepEqual(Object.keys(saved.tabs[0]), ['id', 'repo', 'url', 'startUrl']);
   const r = model.restore(saved);
   assert.deepEqual(ids(r), ids(s));
   assert.equal(r.activeId, 't2');
@@ -239,4 +239,22 @@ test('help item opens the GitHub org', () => {
   const { t, opened } = build(true);
   walk(t, (it) => it.label === 'WorkableProjects on GitHub' && it.click());
   assert.deepEqual(opened, ['https://github.com/WorkableProjects']);
+});
+
+test('restore keeps the start host after the tab moved to another allowed host (S9)', () => {
+  const s = model.createState();
+  const { tab } = model.openOrReuse(s, { repo: 'Zuno', url: 'https://zuno.example.com/' });
+  tab.url = 'https://workableprojects.github.io/Zuno/play';
+  const r = model.restore(JSON.parse(JSON.stringify(model.serialize(s))));
+  assert.equal(r.tabs[0].startUrl, 'https://zuno.example.com/');
+  assert.equal(r.tabs[0].url, 'https://workableprojects.github.io/Zuno/play');
+  // Files written before S9 have no startUrl: the saved url stands in.
+  const old = model.restore({ v: 1, tabs: [{ id: 't1', repo: 'A', url: 'https://a.example/' }], activeId: 't1' });
+  assert.equal(old.tabs[0].startUrl, 'https://a.example/');
+});
+
+test('repo names without a letter or digit are refused (S9)', () => {
+  const s = model.createState();
+  assert.throws(() => model.openOrReuse(s, { repo: '--', url: 'https://a.example/' }), /INVALID/);
+  assert.equal(model.restore({ tabs: [{ id: 't1', repo: '__', url: 'https://a.example/' }] }).tabs.length, 0);
 });

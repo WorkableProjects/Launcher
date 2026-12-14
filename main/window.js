@@ -32,7 +32,10 @@ function resolveBounds(saved, displays, primary) {
   return { width, height, x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2) };
 }
 
+let lastCtx = null;
+
 function createMainWindow(ctx) {
+  lastCtx = ctx;
   const saved = ctx.store.read('window.json');
   const { screen, nativeTheme, BrowserWindow } = electron;
   const bounds = resolveBounds(saved, screen.getAllDisplays(), screen.getPrimaryDisplay());
@@ -94,9 +97,13 @@ function createMainWindow(ctx) {
 
 const services = {
   get: () => (win && !win.isDestroyed() ? win : null),
+  // On macOS the app outlives its window; the tray, hotkey and Dock menu reopen it (S9).
   show() {
     const w = services.get();
-    if (!w) return;
+    if (!w) {
+      if (lastCtx) createMainWindow(lastCtx); // shows itself on ready-to-show
+      return;
+    }
     if (w.isMinimized()) w.restore();
     w.show();
     w.focus();

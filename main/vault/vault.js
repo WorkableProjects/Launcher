@@ -15,6 +15,18 @@ function pretty(repo) {
 }
 
 // Script run inside the tab to put a value back. Key and value are JSON-encoded, never concatenated raw.
+// true when the tab's page is on the host it was opened on (S9). The tab may wander to another
+// allowed org host; its storage there belongs to a different site, so the vault neither reads
+// "missing" from it nor writes the key into it. Without a known start URL, allow (older callers).
+function onStartHost(sender, startUrl) {
+  if (!startUrl) return true;
+  try {
+    return new URL(sender.getURL()).host === new URL(startUrl).host;
+  } catch {
+    return false;
+  }
+}
+
 function restoreScript(area, key, value) {
   const store = area === 'local' ? 'localStorage' : 'sessionStorage';
   return (
@@ -83,7 +95,8 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
     return t;
   }
 
-  async function writeInto(sender, area, key, value) {
+  async function writeInto(sender, area, key, value, startUrl) {
+    if (!onStartHost(sender, startUrl)) return false;
     try {
       return (await sender.executeJavaScript(restoreScript(area, key, value), true)) === true;
     } catch (e) {
@@ -101,7 +114,9 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
     if (value !== null && typeof value !== 'string') return { handled: false };
     if (typeof value === 'string' && Buffer.byteLength(value) > MAX_VALUE) return { handled: false };
 
+    if (!onStartHost(meta.sender, meta.tab.startUrl)) return { handled: false };
     const t = track(meta, repo);
+    t.startUrl = meta.tab.startUrl || t.startUrl || null;
     const slot = area + '|' + key;
     const was = t.keys.get(slot);
 
@@ -137,7 +152,7 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
     let restored = false;
     if (load().settings.autoRestore[repo] === true) {
       try {
-        restored = await writeInto(meta.sender, area, key, decrypt(e));
+        restored = await writeInto(meta.sender, area, key, decrypt(e), meta.tab.startUrl);
       } catch (err) {
         log('auto restore failed:', err.message);
       }
@@ -158,7 +173,7 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
     for (const { t, e } of saved) {
       const value = decrypt(e);
       for (const tab of live) {
-        if (await writeInto(tab.sender, t.area, t.key, value)) {
+        if (await writeInto(tab.sender, t.area, t.key, value, tab.startUrl)) {
           wrote++;
           tab.keys.set(t.area + '|' + t.key, 'present');
         }

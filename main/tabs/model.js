@@ -42,12 +42,13 @@ function restore(saved) {
   const seen = new Set();
   let maxSeq = 0;
   for (const t of list) {
-    if (!t || typeof t.id !== 'string' || typeof t.repo !== 'string' || !t.repo) continue;
+    if (!t || typeof t.id !== 'string' || typeof t.repo !== 'string' || !/[a-z0-9]/i.test(t.repo)) continue;
     if (!isHttps(t.url) || seen.has(t.id)) continue;
     seen.add(t.id);
     const m = /^t(\d+)$/.exec(t.id);
     if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
-    state.tabs.push({ id: t.id, repo: t.repo, url: t.url, startUrl: t.url });
+    // startUrl keeps the tab's own allow-listed host after a restart (S9); older files lack it.
+    state.tabs.push({ id: t.id, repo: t.repo, url: t.url, startUrl: isHttps(t.startUrl) ? t.startUrl : t.url });
   }
   state.seq = maxSeq + 1;
   // Ids that did not match t<number> still must not collide with new ones.
@@ -59,7 +60,7 @@ function restore(saved) {
 function serialize(state) {
   return {
     v: 1,
-    tabs: state.tabs.map((t) => ({ id: t.id, repo: t.repo, url: t.url })),
+    tabs: state.tabs.map((t) => ({ id: t.id, repo: t.repo, url: t.url, startUrl: t.startUrl })),
     activeId: state.activeId,
   };
 }
@@ -67,7 +68,8 @@ function serialize(state) {
 // Returns { tab, created }. Reuses an open tab for the repo (duplicates count as the same repo,
 // the first one in strip order wins).
 function openOrReuse(state, { repo, url }) {
-  if (typeof repo !== 'string' || !repo.trim()) throw err('INVALID', 'repo required');
+  // A repo name needs at least one letter or digit, or its partition name would be empty (S9).
+  if (typeof repo !== 'string' || !/[a-z0-9]/i.test(repo)) throw err('INVALID', 'repo required');
   if (!isHttps(url)) throw err('INVALID', 'url must be https');
   const existing = state.tabs.find((t) => t.repo === repo);
   if (existing) {
