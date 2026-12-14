@@ -34,7 +34,8 @@ function toState(tab) {
     title: tab.title || tab.repo,
     url: tab.url,
     host: nav.hostOf(tab.url),
-    secure: tab.url.startsWith('https:') && !tab.certError,
+    // A page that failed to load is not shown as secure (S9).
+    secure: tab.url.startsWith('https:') && !tab.certError && !tab.error && !tab.crashed,
     favicon: tab.favicon || null,
     loading: !!tab.loading,
     canGoBack: !!(history && history.canGoBack()),

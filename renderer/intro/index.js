@@ -43,16 +43,16 @@ async function readJson(api, file) {
   }
 }
 
-// Native tab views sit above the DOM: step back to Home while the overlay is up.
-async function hideTabs(api) {
-  try {
-    const snap = await api.tabs.list();
-    const remembered = snap && snap.activeId && snap.activeId !== 'home' ? snap.activeId : null;
-    if (remembered) await api.tabs.activate('home');
-    return remembered;
-  } catch {
-    return null;
-  }
+// Native tab views sit above the DOM, so Home is made active at the very start of mount, before
+// any await, while the active app tab id is read. Resolves to that id (null when Home was active).
+function stepBackToHome(api) {
+  if (!api.tabs || !api.tabs.list || !api.tabs.activate) return Promise.resolve(null);
+  const remembered = Promise.resolve(api.tabs.list()).then(
+    (snap) => (snap && snap.activeId && snap.activeId !== 'home' ? snap.activeId : null),
+    () => null,
+  );
+  Promise.resolve(api.tabs.activate('home')).catch(() => {});
+  return remembered;
 }
 
 async function restoreTab(api, id) {
@@ -82,6 +82,7 @@ export async function mount(ctx) {
     }
   };
 
+  const remembered = stepBackToHome(api);
   let kind;
   try {
     loadCss();
@@ -92,28 +93,31 @@ export async function mount(ctx) {
     document.documentElement.dataset.introKind = kind;
     if (kind === 'none') {
       // Let sibling modules finish subscribing (they mount in parallel) before the event goes out.
+      await restoreTab(api, await remembered);
       await new Promise((r) => setTimeout(r, 0));
       sendDone(false);
       return;
     }
   } catch (e) {
     console.error('[intro] could not start', e);
+    await restoreTab(api, await remembered);
     sendDone(true);
     return;
   }
 
   // Play in the background: mount() returns now so readiness never waits for the intro.
-  play(ctx, kind, sendDone).catch((e) => {
+  play(ctx, kind, sendDone, remembered).catch((e) => {
     console.error('[intro] failed', e);
     slot.replaceChildren();
+    remembered.then((id) => restoreTab(api, id));
     sendDone(true);
   });
 }
 
-async function play({ api, bus, slot }, kind, sendDone) {
+async function play({ api, bus, slot }, kind, sendDone, remembered) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = cssVar('--ease', 'cubic-bezier(.2, .8, .2, 1)');
-  const rememberedTab = await hideTabs(api);
+  const rememberedTab = await remembered;
 
   /* ---------- Build the overlay (opaque from the first frame) ---------- */
   const root = document.createElement('div');

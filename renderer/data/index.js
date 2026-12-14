@@ -91,7 +91,7 @@ export async function mount(ctx) {
 
   let rows = [];
   let vaultByRepo = new Map();
-  let ui = { confirmClear: null, confirmForget: null, backup: null, notice: null, focus: null };
+  let ui = { confirmClear: null, confirmForget: null, backup: null, notice: null, focus: null, refocus: null };
   let busy = false;
 
   async function load() {
@@ -174,30 +174,32 @@ export async function mount(ctx) {
     if (ui.confirmClear === slug) {
       actions.append(
         h('p', { class: 'data-confirm', role: 'alert', text: 'Clear ' + title + '? This signs you out and removes its saved data and saved keys.' }),
-        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, text: 'Clear', onclick: () => {
+        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, 'aria-label': 'Clear data for ' + title, text: 'Clear data', onclick: () => {
           ui.confirmClear = null;
+          ui.refocus = ['clear-' + slug, 'first-action'];
           run(() => api.data.clear({ repo: row.repo }), title + ' cleared.');
         } }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmClear = null; render(); } }),
+        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmClear = null; ui.refocus = ['clear-' + slug]; render(); } }),
       );
     } else if (ui.confirmForget === slug && v) {
       actions.append(
         h('p', { class: 'data-confirm', role: 'alert', text: 'Forget the saved keys for ' + title + '? You stay signed in.' }),
-        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, text: 'Forget', onclick: () => {
+        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, 'aria-label': 'Forget key for ' + title, text: 'Forget key', onclick: () => {
           ui.confirmForget = null;
+          ui.refocus = ['forget-' + slug, 'clear-' + slug, 'first-action'];
           run(() => api.vault.forget({ repo: v.repo }), 'Saved keys for ' + title + ' forgotten.');
         } }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmForget = null; render(); } }),
+        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmForget = null; ui.refocus = ['forget-' + slug]; render(); } }),
       );
     } else {
       actions.append(
-        h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Clear data for ' + title, text: 'Clear data', onclick: () => {
+        h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Clear data for ' + title, 'data-focus': 'clear-' + slug, text: 'Clear data', onclick: () => {
           ui.confirmClear = slug; ui.confirmForget = null; ui.focus = 'confirm'; render();
         } }),
       );
       if (v && v.keys.length) {
         actions.append(
-          h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Forget saved key for ' + title, text: 'Forget saved key', onclick: () => {
+          h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Forget saved key for ' + title, 'data-focus': 'forget-' + slug, text: 'Forget saved key', onclick: () => {
             ui.confirmForget = slug; ui.confirmClear = null; ui.focus = 'confirm'; render();
           } }),
         );
@@ -210,13 +212,13 @@ export async function mount(ctx) {
   function backupSection() {
     const sec = h('section', { class: 'data-backup', 'aria-labelledby': 'data-backup-h' },
       h('h2', { id: 'data-backup-h', text: 'Backup' }),
-      h('p', { class: 'data-muted', text: 'A backup holds saved keys and secrets only. Cookies and sign-ins are not included, so you sign in again after restoring.' }),
+      h('p', { class: 'data-muted', text: 'The backup holds saved keys and your Anthropic API key. Sign-ins, site data and Discord webhooks are not included.' }),
     );
     const mode = ui.backup;
     if (!mode) {
       sec.append(h('div', { class: 'data-actions' },
-        h('button', { type: 'button', class: 'data-btn', text: 'Export backup', onclick: () => { ui.backup = 'export'; ui.focus = 'form'; render(); } }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Import backup', onclick: () => { ui.backup = 'import'; ui.focus = 'form'; render(); } }),
+        h('button', { type: 'button', class: 'data-btn', 'data-focus': 'export', text: 'Export backup', onclick: () => { ui.backup = 'export'; ui.focus = 'form'; render(); } }),
+        h('button', { type: 'button', class: 'data-btn', 'data-focus': 'import', text: 'Import backup', onclick: () => { ui.backup = 'import'; ui.focus = 'form'; render(); } }),
       ));
       return sec;
     }
@@ -232,7 +234,7 @@ export async function mount(ctx) {
       err,
       h('div', { class: 'data-actions' },
         h('button', { type: 'submit', class: 'data-btn data-btn-primary', text: exporting ? 'Export backup' : 'Import backup' }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.backup = null; render(); } }),
+        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.backup = null; ui.refocus = [exporting ? 'export' : 'import']; render(); } }),
       ),
     );
     form.addEventListener('submit', (e) => {
@@ -241,6 +243,7 @@ export async function mount(ctx) {
       if (confirm && confirm.value !== pass.value) { err.textContent = 'The two passphrases differ.'; confirm.focus(); return; }
       const passphrase = pass.value;
       ui.backup = null;
+      ui.refocus = [exporting ? 'export' : 'import'];
       if (exporting) {
         run(() => api.data.export({ passphrase }), (r) => (r && r.saved ? 'Backup saved.' : null));
       } else {
@@ -267,6 +270,20 @@ export async function mount(ctx) {
       const el = root.querySelector('[data-autofocus]');
       if (el) el.focus();
       ui.focus = null;
+    } else if (ui.refocus) {
+      const names = ui.refocus;
+      ui.refocus = null;
+      let target = null;
+      for (const n of names) {
+        target = n === 'first-action' ? root.querySelector('.data-actions button') : root.querySelector('[data-focus="' + n + '"]');
+        if (target) break;
+      }
+      // Never leave focus on <body>: fall back to the screen title.
+      if (!target) {
+        target = root.querySelector('.data-title');
+        if (target) target.tabIndex = -1;
+      }
+      if (target) target.focus();
     }
   }
 

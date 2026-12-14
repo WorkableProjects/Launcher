@@ -15,6 +15,7 @@
 }
 #settings input:disabled { opacity: .5; }
 #settings .row { display: flex; gap: var(--space-2); }
+#settings .row[hidden] { display: none; }
 
 /* Theme cross-fade (S4). */
 #settings :where(input, .segmented, .note, label, .h2, .display) {

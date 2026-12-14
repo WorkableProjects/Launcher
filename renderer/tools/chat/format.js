@@ -50,16 +50,58 @@ export function titleFrom(text) {
   return String(text).trim().replace(/\s+/g, ' ').slice(0, 40);
 }
 
-export const MODEL_OPTIONS = [
-  ['claude-opus-5-5', 'Claude Opus 5.5'],
-  ['claude-sonnet-5-5', 'Claude Sonnet 5.5'],
-  ['claude-haiku-5-5', 'Claude Haiku 5.5'],
-  ['claude-fable-5-2', 'Claude Fable 5.2'],
-];
+// Models come from the shared contract (window.LAUNCHER_CONTRACT in the shell, globalThis in tests).
+// Returns [[id, label], ...], default first. Reads the contract lazily; an injected contract wins.
+export function modelOptions(contract) {
+  const c = contract || globalThis.LAUNCHER_CONTRACT;
+  const list = c && Array.isArray(c.CHAT_MODELS) ? c.CHAT_MODELS : [];
+  return list.map((m) => [m.id, m.label]);
+}
 
 export const MAX_CONVERSATIONS = 200;
+// The store refuses files over 5 MB; stay well under.
+export const MAX_HISTORY_BYTES = 4 * 1024 * 1024;
+
+const byteLength = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
 
 export function capConversations(list) {
   // Newest first in the array; drop the oldest beyond the cap.
   return [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, MAX_CONVERSATIONS);
+}
+
+// Caps by count and by serialized size, dropping the oldest first. The newest chat always stays.
+// Returns { list, dropped } where dropped is how many conversations were removed.
+export function capHistory(list, maxBytes = MAX_HISTORY_BYTES) {
+  const sorted = capConversations(list);
+  let dropped = list.length - sorted.length;
+  const sizes = sorted.map(byteLength);
+  let total = sizes.reduce((a, b) => a + b, 0) + 40; // file wrapper
+  let n = sorted.length;
+  while (n > 1 && total > maxBytes) {
+    n -= 1;
+    total -= sizes[n] + 1;
+    dropped += 1;
+  }
+  return { list: sorted.slice(0, n), dropped };
+}
+
+// What to do with a send that ended. Pure.
+//   messages: the conversation's messages, last one is the unanswered user turn
+//   text: assistant text streamed so far; failed: the send errored (not a plain stop)
+// Returns { messages, restore, retry }:
+//   messages: new array; partial assistant text is kept as the reply, an unanswered user turn is removed
+//   restore: user text to put back in the composer (null when the turn was answered)
+//   retry: text "Try again" resends (only for a failure with no reply)
+export function settleSend(messages, text, failed, at = new Date().toISOString()) {
+  const list = [...messages];
+  if (text) {
+    list.push({ role: 'assistant', content: text, at });
+    return { messages: list, restore: null, retry: null };
+  }
+  const last = list[list.length - 1];
+  if (last && last.role === 'user') {
+    list.pop();
+    return { messages: list, restore: last.content, retry: failed ? last.content : null };
+  }
+  return { messages: list, restore: null, retry: null };
 }

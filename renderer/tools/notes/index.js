@@ -38,12 +38,16 @@ export const tool = {
     const count = document.createElement('span');
     foot.append(status, count);
     wrap.append(h, ta, foot);
+    ta.readOnly = true; // until the saved text is loaded, so early typing is not lost
     el.replaceChildren(wrap);
 
     let timer = null;
     let dirty = false;
     let alive = true;
     let full = false;
+    cleanup = () => {
+      alive = false;
+    };
 
     function showCount() {
       count.textContent = countLabel(ta.value);
@@ -69,6 +73,15 @@ export const tool = {
         if (alive) status.textContent = 'Could not save. ' + String((e && e.message) || e).replace(/^\[[A-Z_]+\]\s*/, '');
       }
     }
+    try {
+      ta.value = readNote(await api.store.read('notes.json'));
+    } catch {
+      ta.value = '';
+    }
+    if (!alive) return;
+    showCount();
+    status.textContent = ta.value ? 'Saved' : '';
+    ta.readOnly = false;
     ta.addEventListener('input', () => {
       dirty = true;
       showCount();
@@ -86,18 +99,18 @@ export const tool = {
       timer = setTimeout(save, SAVE_MS);
     });
     ta.addEventListener('blur', save);
-
-    try {
-      ta.value = readNote(await api.store.read('notes.json'));
-    } catch {
-      ta.value = '';
-    }
-    showCount();
-    status.textContent = ta.value ? 'Saved' : '';
     ta.focus();
+
+    const flush = () => {
+      if (dirty && timer) save();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
 
     cleanup = () => {
       alive = false;
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
       save();
     };
   },

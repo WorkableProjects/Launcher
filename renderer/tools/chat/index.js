@@ -1,5 +1,5 @@
 // AI Chat (S5): bring-your-own key, streaming replies, saved conversations.
-import { parseBlocks, parseInline, titleFrom, MODEL_OPTIONS, capConversations } from '/renderer/tools/chat/format.js';
+import { parseBlocks, parseInline, titleFrom, modelOptions, capHistory, settleSend } from '/renderer/tools/chat/format.js';
 
 const FILE = 'chat-history.json';
 const KEY = 'anthropic-key';
@@ -88,18 +88,22 @@ export const tool = {
     const state = {
       convs: [],
       id: null, // current conversation id
-      model: MODEL_OPTIONS[0][0],
+      model: (modelOptions()[0] || [''])[0],
       hasKey: false,
       keyError: '',
       stream: null, // { requestId, conv, text }
       error: '',
       online: navigator.onLine !== false,
       confirm: null, // 'delete' | 'key'
+      draft: '', // text to put back in the composer
+      retry: null, // text "Try again" resends
     };
+    let warnedTrim = false;
     const offs = [];
     let saveTimer = null;
     let dead = false;
     let stick = true;
+    let refocus = null; // data-focus names to try after the next render, in order
 
     /* ---- storage ---- */
     async function load() {
@@ -109,12 +113,20 @@ export const tool = {
       } catch {
         state.convs = [];
       }
-      state.convs = capConversations(state.convs);
+      state.convs = trim(state.convs);
+    }
+    function trim(list) {
+      const { list: kept, dropped } = capHistory(list);
+      if (dropped && !warnedTrim) {
+        warnedTrim = true;
+        ctx.shell.toast({ text: 'Older chats were removed to make room.' });
+      }
+      return kept;
     }
     async function saveNow() {
       clearTimeout(saveTimer);
       saveTimer = null;
-      state.convs = capConversations(state.convs);
+      state.convs = trim(state.convs);
       try {
         await api.store.write(FILE, { v: 1, conversations: state.convs });
       } catch (e) {
@@ -139,14 +151,29 @@ export const tool = {
     function newChat() {
       state.id = null;
       state.error = '';
+      state.retry = null;
       state.confirm = null;
       render();
       focusComposer();
     }
 
+    // Ends a send: keeps partial text, or removes the unanswered user turn and returns its text.
+    function settle(conv, text, failed) {
+      const r = settleSend(conv.messages, text, failed);
+      conv.messages = r.messages;
+      if (!conv.messages.length) {
+        state.convs = state.convs.filter((c) => c !== conv);
+        if (state.id === conv.id) state.id = null;
+      }
+      if (r.restore) state.draft = r.restore;
+      state.retry = r.retry;
+      saveSoon();
+    }
+
     async function send(text) {
       if (state.stream || !state.hasKey || !state.online) return;
       let conv = current();
+      state.retry = null;
       if (text != null) {
         if (!conv) {
           conv = { id: crypto.randomUUID(), title: titleFrom(text), createdAt: new Date().toISOString(), model: state.model, messages: [] };
@@ -171,7 +198,9 @@ export const tool = {
         // Events that arrived before the id did are replayed from the buffer.
         for (const ev of early.splice(0)) handleEvent(ev.type, ev.p);
       } catch (e) {
+        const text = state.stream ? state.stream.text : '';
         state.stream = null;
+        settle(conv, text, true);
         state.error = errorText(e);
         render();
       }
@@ -190,15 +219,13 @@ export const tool = {
         s.text += p.text;
         updateStreaming();
       } else if (type === 'done') {
-        if (s.text) {
-          s.conv.messages.push({ role: 'assistant', content: s.text, at: new Date().toISOString() });
-          saveSoon();
-        }
         state.stream = null;
+        settle(s.conv, s.text, false);
         render();
         focusComposer();
       } else if (type === 'error') {
         state.stream = null;
+        settle(s.conv, s.text, true);
         state.error = p.message;
         render();
       }
@@ -230,19 +257,34 @@ export const tool = {
 
     function render() {
       if (dead) return;
-      const keep = refs.input ? refs.input.value : '';
+      let keep = refs.input ? refs.input.value : '';
+      if (state.draft) {
+        keep = keep ? state.draft + '\n' + keep : state.draft;
+        state.draft = '';
+      }
       const hadFocus = refs.input && document.activeElement === refs.input;
       app.replaceChildren();
       refs = {};
       if (!state.hasKey) {
         app.classList.add('no-key');
         app.append(renderKeyForm());
-        return;
+      } else {
+        app.classList.remove('no-key');
+        app.append(renderList(), renderMain(keep));
+        if (hadFocus) focusComposer();
+        scrollDown();
       }
-      app.classList.remove('no-key');
-      app.append(renderList(), renderMain(keep));
-      if (hadFocus) focusComposer();
-      scrollDown();
+      if (refocus) {
+        const names = refocus;
+        refocus = null;
+        for (const n of names) {
+          const t = app.querySelector('[data-focus="' + n + '"]');
+          if (t && !t.disabled) {
+            t.focus();
+            break;
+          }
+        }
+      }
     }
 
     function renderKeyForm() {
@@ -258,6 +300,7 @@ export const tool = {
       input.spellcheck = false;
       input.placeholder = 'sk-ant-...';
       input.setAttribute('aria-label', 'Anthropic API key');
+      input.dataset.focus = 'key-input';
       const save = button('Save key', '');
       const note = el('p', 'note');
       note.setAttribute('role', 'status');
@@ -305,7 +348,9 @@ export const tool = {
       const side = el('aside', 'list');
       side.setAttribute('aria-label', 'Conversations');
       const top = el('div', 'list-top');
-      top.append(button('New chat', 'btn-small', newChat));
+      const nc = button('New chat', 'btn-small', newChat);
+      nc.dataset.focus = 'new-chat';
+      top.append(nc);
       const ul = el('ul', 'convs');
       for (const c of state.convs) {
         const li = el('li');
@@ -317,6 +362,7 @@ export const tool = {
           if (state.stream) return;
           state.id = c.id;
           state.error = '';
+          state.retry = null;
           state.confirm = null;
           stick = true;
           render();
@@ -329,7 +375,7 @@ export const tool = {
       if (state.confirm === 'key') {
         foot.append(el('span', 'note', 'Remove the saved key?'));
         const row = el('div', 'row');
-        const yes = button('Remove', 'btn-small', async () => {
+        const yes = button('Remove key', 'btn-small', async () => {
           try {
             await api.secrets.delete(KEY);
           } catch (e) {
@@ -337,10 +383,12 @@ export const tool = {
           }
           state.confirm = null;
           await checkKey();
+          refocus = ['remove-key', 'key-input'];
           render();
         });
         const no = button('Cancel', 'btn-small btn-ghost', () => {
           state.confirm = null;
+          refocus = ['remove-key'];
           render();
         });
         row.append(yes, no);
@@ -350,12 +398,12 @@ export const tool = {
         });
         queueMicrotask(() => no.isConnected && yes.focus());
       } else {
-        foot.append(
-          button('Remove key', 'btn-small btn-ghost', () => {
-            state.confirm = 'key';
-            render();
-          }),
-        );
+        const rk = button('Remove key', 'btn-small btn-ghost', () => {
+          state.confirm = 'key';
+          render();
+        });
+        rk.dataset.focus = 'remove-key';
+        foot.append(rk);
       }
       side.append(top, ul, foot);
       return side;
@@ -372,7 +420,7 @@ export const tool = {
       const right = el('div', 'head-right');
       const sel = el('select');
       sel.setAttribute('aria-label', 'Model');
-      for (const [id, label] of MODEL_OPTIONS) {
+      for (const [id, label] of modelOptions()) {
         const o = el('option', null, label);
         o.value = id;
         sel.append(o);
@@ -390,15 +438,17 @@ export const tool = {
       if (conv) {
         if (state.confirm === 'delete') {
           right.append(el('span', 'note', 'Delete this chat?'));
-          const del = button('Delete', 'btn-small', async () => {
+          const del = button('Delete chat', 'btn-small', async () => {
             state.convs = state.convs.filter((c) => c.id !== conv.id);
             state.id = null;
             state.confirm = null;
             await saveNow();
+            refocus = ['new-chat'];
             render();
           });
           const cancel = button('Cancel', 'btn-small btn-ghost', () => {
             state.confirm = null;
+            refocus = ['delete-chat'];
             render();
           });
           right.append(del, cancel);
@@ -411,6 +461,7 @@ export const tool = {
             state.confirm = 'delete';
             render();
           });
+          b.dataset.focus = 'delete-chat';
           b.disabled = Boolean(state.stream);
           right.append(b);
         }
@@ -437,8 +488,17 @@ export const tool = {
         const err = el('div', 'error');
         err.setAttribute('role', 'alert');
         err.append(el('span', null, state.error));
-        const canRetry = conv && conv.messages.length && conv.messages[conv.messages.length - 1].role === 'user';
-        if (canRetry) err.append(button('Try again', 'btn-small', () => send(null)));
+        if (state.retry) {
+          const again = state.retry;
+          err.append(
+            button('Try again', 'btn-small', () => {
+              // The text may also sit in the composer after the failure; drop that copy.
+              if (refs.input && refs.input.value.trim() === again.trim()) refs.input.value = '';
+              state.draft = '';
+              send(again);
+            }),
+          );
+        }
         log.append(err);
       }
 
@@ -513,8 +573,16 @@ export const tool = {
     render();
     focusComposer();
 
+    const flush = () => {
+      if (saveTimer) saveNow();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+
     this._cleanup = () => {
       dead = true;
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
       if (state.stream && state.stream.requestId) api.chat.abort(state.stream.requestId).catch(() => {});
       for (const off of offs) off();
       if (saveTimer) saveNow();

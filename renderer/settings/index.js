@@ -1,6 +1,7 @@
 // Settings view (S2): appearance, intro, app icon, profile, GitHub token, about.
 import { initTheme, setMode, getTheme, autoNote, onThemeChange } from '/renderer/home/theme.js';
 import { readSettings, updateSettings, readProfile, saveProfile } from '/renderer/home/storage.js';
+import { updateLine } from '/renderer/settings/updates-line.js';
 import { cleanName, isNotImplemented, NAME_MAX } from '/renderer/home/logic.js';
 
 const TOKEN_NAME = 'github-token';
@@ -72,6 +73,11 @@ function group(title, id) {
 
 export async function mount(ctx) {
   const { api, bus, slot } = ctx;
+  // Subscribe before the first await so an early view:shown is not missed.
+  let onShown = null;
+  bus.on('view:shown', (v) => {
+    if (v.view === 'settings' && onShown) onShown();
+  });
   slot.classList.add('settings-pending');
   await Promise.all([initTheme(ctx), loadCss()]);
   const [settings, profile] = await Promise.all([readSettings(api), readProfile(api)]);
@@ -179,6 +185,14 @@ export async function mount(ctx) {
   removeBtn.type = 'button';
   const row = el('div', 'row');
   row.append(saveBtn, removeBtn);
+  const confirmRow = el('div', 'row');
+  confirmRow.hidden = true;
+  const confirmText = el('span', 'note', 'Remove the saved GitHub token?');
+  const confirmYes = el('button', 'btn', 'Remove token');
+  confirmYes.type = 'button';
+  const confirmNo = el('button', 'btn btn-ghost', 'Cancel');
+  confirmNo.type = 'button';
+  confirmRow.append(confirmText, confirmYes, confirmNo);
   const tokenStatus = el('p', 'note');
   tokenStatus.setAttribute('role', 'status');
   let vaultMissing = false;
@@ -223,7 +237,22 @@ export async function mount(ctx) {
       saveToken();
     }
   });
-  removeBtn.addEventListener('click', async () => {
+  function closeConfirm() {
+    confirmRow.hidden = true;
+    row.hidden = false;
+    // Back to the button that opened the confirm, or the nearest control if it is now disabled.
+    (removeBtn.disabled ? (tokenInput.disabled ? saveBtn : tokenInput) : removeBtn).focus();
+  }
+  removeBtn.addEventListener('click', () => {
+    row.hidden = true;
+    confirmRow.hidden = false;
+    confirmNo.focus();
+  });
+  confirmNo.addEventListener('click', closeConfirm);
+  confirmRow.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') confirmNo.click();
+  });
+  confirmYes.addEventListener('click', async () => {
     try {
       await api.secrets.delete(TOKEN_NAME);
       await refreshToken();
@@ -231,8 +260,9 @@ export async function mount(ctx) {
       if (isNotImplemented(e)) disableToken();
       else tokenStatus.textContent = 'Could not remove the token.';
     }
+    closeConfirm();
   });
-  tokenGroup.append(tokenLabel, tokenInput, tokenHint, row, tokenStatus);
+  tokenGroup.append(tokenLabel, tokenInput, tokenHint, row, confirmRow, tokenStatus);
 
   /* About */
   const aboutGroup = group('About', 'set-about');
@@ -243,14 +273,48 @@ export async function mount(ctx) {
     () => { about.textContent = 'Itz Workable Launcher'; },
   );
 
-  inner.append(appearance, introGroup, iconGroup, profileGroup, tokenGroup, aboutGroup);
+  /* Updates */
+  const updatesGroup = group('Updates', 'set-updates');
+  const updateNoteEl = el('p', 'note', updateLine(null));
+  updateNoteEl.setAttribute('role', 'status');
+  const checkBtn = el('button', 'btn', 'Check for updates');
+  checkBtn.type = 'button';
+  let checking = false;
+  function applyUpdate(s) {
+    updateNoteEl.textContent = updateLine(s);
+    checkBtn.disabled = checking || Boolean(s && (s.status === 'checking' || s.status === 'downloading'));
+  }
+  let lastState = null;
+  api.on('updates:state', (s) => {
+    lastState = s;
+    applyUpdate(s);
+  });
+  api.updates.getState().then(
+    (s) => {
+      if (!lastState) applyUpdate(s);
+    },
+    () => {},
+  );
+  checkBtn.addEventListener('click', async () => {
+    checking = true;
+    checkBtn.disabled = true;
+    try {
+      lastState = await api.updates.check();
+    } catch {
+      // The toast module reports errors for checks the user started.
+    }
+    checking = false;
+    applyUpdate(lastState);
+  });
+  updatesGroup.append(updateNoteEl, checkBtn);
+
+  inner.append(appearance, introGroup, iconGroup, profileGroup, tokenGroup, aboutGroup, updatesGroup);
   slot.replaceChildren(inner);
   slot.classList.remove('settings-pending');
 
-  bus.on('view:shown', (v) => {
-    if (v.view !== 'settings') return;
+  onShown = () => {
     updateNote();
     refreshToken();
-  });
+  };
   await refreshToken();
 }

@@ -20,6 +20,21 @@ function buildTemplate(repos, { openLauncher, openApp, quit }) {
   return t;
 }
 
+const MAX_DOCK_APPS = 5;
+
+// Dock menu template: the most recent apps (ui-state.json recentApps, newest first) with the
+// titles and urls from the cached app list. Pure: handlers are passed in.
+function buildDockTemplate(recentApps, repos, { openApp }, max = MAX_DOCK_APPS) {
+  const list = Array.isArray(repos) ? repos : [];
+  const out = [];
+  for (const name of Array.isArray(recentApps) ? recentApps : []) {
+    if (out.length >= max) break;
+    const r = list.find((x) => x && x.name === name && typeof x.url === 'string' && /^https:/.test(x.url));
+    if (r && !out.some((o) => o.repo === r.name)) out.push({ repo: r.name, label: r.title || r.name, click: () => openApp(r) });
+  }
+  return out.map(({ label, click }) => ({ label, click }));
+}
+
 function register(ctx) {
   if (ctx.smoke) return; // no menu-bar icon in smoke and CI runs
   const electron = require('electron');
@@ -52,6 +67,23 @@ function register(ctx) {
       quit: () => electron.app.quit(),
     });
     tray.setContextMenu(electron.Menu.buildFromTemplate(template));
+    rebuildDock(repos);
+  }
+
+  // macOS Dock menu: recent apps, opened like the tray items.
+  function rebuildDock(repos) {
+    if (process.platform !== 'darwin' || !electron.app.dock) return;
+    let recent = [];
+    try {
+      const ui = ctx.store.read('ui-state.json');
+      recent = ui && Array.isArray(ui.recentApps) ? ui.recentApps : [];
+    } catch (e) {
+      ctx.warn('tray: ui-state unreadable', e.message);
+    }
+    const items = buildDockTemplate(recent, repos, {
+      openApp: (r) => openApp(r).catch((e) => ctx.warn('dock open failed', e.message)),
+    });
+    electron.app.dock.setMenu(electron.Menu.buildFromTemplate(items));
   }
 
   electron.app.whenReady().then(() => {
@@ -76,7 +108,7 @@ function register(ctx) {
       // The cache is replaced by rename, so watch the folder and filter on the name.
       try {
         const watcher = fs.watch(ctx.dataDir, (event, name) => {
-          if (name && name !== 'repo-cache.json') return;
+          if (name && name !== 'repo-cache.json' && name !== 'ui-state.json') return;
           clearTimeout(timer);
           timer = setTimeout(rebuild, 400);
         });
@@ -96,4 +128,4 @@ function register(ctx) {
   });
 }
 
-module.exports = { register, buildTemplate, MAX_APPS };
+module.exports = { register, buildTemplate, buildDockTemplate, MAX_APPS, MAX_DOCK_APPS };
