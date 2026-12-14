@@ -90,9 +90,11 @@ async function pingAll(urls, repos, opts = {}) {
 
 function register(ctx) {
   const { net } = require('electron');
+  const { requestStatus } = require('../net-hops');
   ctx.handle('status:ping', (meta, urls) => {
     const cache = ctx.store.read('repo-cache.json');
-    return pingAll(urls, cache && cache.repos, { fetchFn: (u, o) => net.fetch(u, o) });
+    // net.request answers a redirect with its 3xx status instead of following it (S9).
+    return pingAll(urls, cache && cache.repos, { fetchFn: (u, o) => requestStatus(net, u, { signal: o.signal, timeoutMs: TIMEOUT_MS }) });
   });
 }
 

@@ -5,6 +5,8 @@
 // LAUNCHER_UPDATE_BUNDLE. Both variables are ignored when the app is packaged.
 'use strict';
 
+const { resolveRedirects } = require('../net-hops');
+
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn, execFile } = require('node:child_process');
@@ -70,9 +72,12 @@ function register(ctx) {
     return url.protocol === 'https:' && ALLOWED_HOSTS.includes(url.hostname);
   };
 
+  // Every redirect hop is checked against the allow-list before it is followed (S9); the final
+  // request refuses any further redirect.
   async function guardedFetch(url, signal) {
-    if (!allowedUrl(url)) throw new Error('[INVALID] update host not allowed');
-    const res = await net.fetch(url, { signal, redirect: 'follow', headers: { 'User-Agent': 'ItzWorkableLauncher-updater' } });
+    const headers = { 'User-Agent': 'ItzWorkableLauncher-updater' };
+    const finalUrl = await resolveRedirects(net, url, { allowed: allowedUrl, headers });
+    const res = await net.fetch(finalUrl, { signal, redirect: 'error', headers });
     if (res.url && !allowedUrl(res.url)) throw new Error('[INVALID] update redirected to a host that is not allowed');
     if (!res.ok) throw new Error('[FAILED] feed answered ' + res.status);
     return res;
@@ -83,6 +88,9 @@ function register(ctx) {
     const timer = setTimeout(() => ac.abort(), FETCH_TIMEOUT_MS);
     try {
       const res = await guardedFetch(url, ac.signal);
+      // Refuse a large manifest before reading it, then check what was actually read (S9).
+      const declared = Number(res.headers.get('content-length'));
+      if (declared > MAX_MANIFEST_BYTES) throw new Error('[INVALID] manifest too large');
       const text = await res.text();
       if (text.length > MAX_MANIFEST_BYTES) throw new Error('[INVALID] manifest too large');
       return JSON.parse(text);
