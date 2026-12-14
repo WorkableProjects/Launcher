@@ -17,15 +17,30 @@ const $ = (id) => document.getElementById(id);
 
 /* ---------- Bus ---------- */
 const listeners = new Map();
+// Once-per-launch facts: a subscriber that arrives after the event still hears it (asynchronously).
+const STICKY = new Set(['intro:done', 'home:ready']);
+const last = new Map();
 const bus = {
   on(event, cb) {
     if (!C.BUS_EVENTS.includes(event)) throw new Error('[INVALID] unknown bus event: ' + event);
     if (!listeners.has(event)) listeners.set(event, new Set());
     listeners.get(event).add(cb);
+    if (last.has(event)) {
+      const payload = last.get(event);
+      queueMicrotask(() => {
+        if (!listeners.get(event).has(cb)) return;
+        try {
+          cb(payload);
+        } catch (e) {
+          console.error('[bus]', event, e);
+        }
+      });
+    }
     return () => listeners.get(event).delete(cb);
   },
   emit(event, payload) {
     if (!C.BUS_EVENTS.includes(event)) throw new Error('[INVALID] unknown bus event: ' + event);
+    if (STICKY.has(event)) last.set(event, payload || {});
     for (const cb of listeners.get(event) || []) {
       try {
         cb(payload || {});

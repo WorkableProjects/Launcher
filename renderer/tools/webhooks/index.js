@@ -189,7 +189,8 @@ export const tool = {
         focusAfter = '.wh-form input';
         render();
       });
-      top.append(add);
+      // With no webhooks the empty state carries the one Add webhook button.
+      if (state.hooks.length) top.append(add);
       listBox.append(top);
 
       if (state.form) listBox.append(renderForm());

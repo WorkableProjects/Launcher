@@ -1,6 +1,7 @@
 // The tab strip (S1): Home, one tab per app, a "+" button, and the toolbar for the active app tab.
 // Keyed updates: elements are reused so focus and drag survive `tabs:changed` bursts.
 import { el, icon, iconButton } from './dom.js';
+import { flip } from '/renderer/motion/flip.js';
 
 const DRAG_THRESHOLD = 4;
 
@@ -92,7 +93,14 @@ export function createStrip({ slot, api, onHome, onNew }) {
     return '';
   }
 
+  // Neighbours slide into place when tabs open, close or move (S4's FLIP helper). Not while dragging:
+  // the dragged tab follows the pointer itself.
   function render() {
+    if (dragging) renderNow();
+    else flip(list, renderNow);
+  }
+
+  function renderNow() {
     const active = snap.activeId;
     const seen = new Set();
     homeTab.setAttribute('aria-selected', String(active === 'home'));

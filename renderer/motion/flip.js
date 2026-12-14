@@ -1,4 +1,4 @@
-// FLIP helpers (S4). Not wired yet: the tab strip's JS belongs to S1 (see the hook in the S4 report).
+// FLIP helpers (S4). Wired into the tab strip by S9 (renderer/tabs/strip.js render()).
 //
 //   flip(container, mutate)   records each child's position, runs mutate() (which adds, removes or
 //                             reorders children), then slides the survivors from where they were.

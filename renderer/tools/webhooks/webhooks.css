@@ -32,7 +32,7 @@
 .webhooks .error-line, .webhooks .result.fail { color: var(--ink); font-weight: 600; }
 
 /* List */
-.webhooks .wh-list { border-right: var(--border-bold) solid var(--line); padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; }
+.webhooks .wh-list { border-right: var(--border-hair) solid var(--hair); padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; }
 .webhooks .list-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .webhooks .hooks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .webhooks .hook { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
