@@ -1,0 +1,30 @@
+/* App Status (S6). Tokens only. */
+.st { max-width: var(--content-max); margin: 0 auto; padding: var(--space-10) var(--space-6); }
+.st-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-2); }
+.st-title { font: 700 32px/40px var(--font-display); margin: 0; }
+.st-sub { margin: 0 0 var(--space-4); color: var(--ink-muted); min-height: 22px; }
+.st-btn {
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+  background: var(--action); color: var(--on-action);
+  font: 600 14px/20px var(--font-sans); padding: var(--space-1) var(--space-4); cursor: pointer;
+  transition: opacity var(--dur-hover) var(--ease), transform var(--dur-press) var(--ease);
+}
+.st-btn:hover { opacity: .88; }
+.st-btn:active { transform: scale(.98); }
+.st-btn:disabled { opacity: .5; cursor: default; }
+.st-list { list-style: none; margin: 0; padding: 0; border: var(--border-bold) solid var(--line); border-radius: var(--radius-md); }
+.st-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px 120px minmax(0, 200px); align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-4); }
+.st-row + .st-row { border-top: var(--border-hair) solid var(--hair); }
+.st-logo { width: 32px; height: 32px; object-fit: contain; border: var(--border-hair) solid var(--hair); border-radius: var(--radius-sm); }
+.st-name { min-width: 0; }
+.st-name strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-name span, .st-meta { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+.st-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-state { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.st-dot { width: 10px; height: 10px; border-radius: 50%; border: var(--border-bold) solid var(--line); box-sizing: border-box; }
+.st-up .st-dot { background: var(--line); }
+.st-down .st-dot { background: transparent; }
+.st-unknown .st-dot { border-style: dashed; }
+.st-empty { margin: 0; }
+.st-empty p { margin: 0 0 var(--space-4); }
+@media (max-width: 760px) { .st-row { grid-template-columns: 32px minmax(0, 1fr) 96px; } .st-row .st-meta { display: none; } }
