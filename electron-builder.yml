@@ -22,6 +22,17 @@ extraResources:
   - from: build/dock
     to: dock
 asar: true
+# Electron fuses (S9): the shipped app cannot be run as plain Node, ignores NODE_OPTIONS and
+# --inspect, loads only from its asar with an integrity check, and encrypts cookies at rest.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  grantFileProtocolExtraPrivileges: false
+  resetAdHocDarwinSignature: true
 mac:
   category: public.app-category.productivity
   icon: build/icon.icns

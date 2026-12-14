@@ -88,3 +88,13 @@ test('README has the macOS app section with the Open Anyway sentence', () => {
   assert.match(r, /\n## macOS app\n/);
   assert.ok(r.includes('Open the app. If macOS blocks it, go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.'));
 });
+
+test('shipped app has Electron fuses locked down (S9)', () => {
+  const f = eb.electronFuses;
+  assert.equal(f.runAsNode, false);
+  assert.equal(f.enableNodeOptionsEnvironmentVariable, false);
+  assert.equal(f.enableNodeCliInspectArguments, false);
+  assert.equal(f.onlyLoadAppFromAsar, true);
+  assert.equal(f.enableEmbeddedAsarIntegrityValidation, true);
+  assert.equal(f.grantFileProtocolExtraPrivileges, false);
+});
