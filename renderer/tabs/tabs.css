@@ -1,0 +1,109 @@
+/* Tab strip, toolbar, picker and error panel (S1). Tokens only. */
+
+.tabstrip { padding-right: var(--space-2); gap: var(--space-2); }
+
+.ts-tabs { display: flex; align-items: stretch; align-self: stretch; flex: 1 1 auto; min-width: 0; }
+.ts-list { display: flex; align-items: stretch; min-width: 0; }
+
+.ts-tab {
+  position: relative; display: flex; align-items: center; gap: var(--space-2);
+  flex: 0 1 180px; min-width: 56px; height: 100%;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  color: var(--ink-muted);
+  font: 500 13px/18px var(--font-sans);
+  border-bottom: var(--border-bold) solid transparent;
+  cursor: default;
+  transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease);
+}
+.ts-tab:hover { background: var(--surface-raised); color: var(--ink); }
+.ts-tab.is-active { background: var(--surface); color: var(--ink); border-bottom-color: var(--line); }
+.ts-tab:focus-visible { outline-offset: -4px; }
+.ts-home { flex: none; padding-right: var(--space-4); font-family: var(--font-display); font-weight: 700; }
+.ts-tab.is-dragging { z-index: 2; background: var(--surface-raised); color: var(--ink); transition: none; }
+.ts-tab:not(.is-dragging):not(.ts-home) { transition: transform var(--dur-press) var(--ease), background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+
+.ts-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ts-mark {
+  flex: none; width: 16px; height: 16px; display: grid; place-items: center;
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+  font: 700 10px/1 var(--font-display); color: var(--ink); overflow: hidden;
+}
+.ts-mark img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ts-mark.ts-flag { border: 0; color: var(--ink); overflow: visible; }
+
+.ts-close, .ts-btn {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  background: none; border: 0; border-radius: var(--radius-sm); color: inherit; cursor: pointer;
+}
+.ts-close { opacity: 0; transition: opacity var(--dur-hover) var(--ease); }
+.ts-tab:hover .ts-close, .ts-tab.is-active .ts-close, .ts-close:focus-visible { opacity: 1; }
+.ts-close svg { width: 12px; height: 12px; }
+.ts-close:hover, .ts-btn:hover:not(:disabled) { background: var(--surface-raised); color: var(--ink); }
+.ts-btn { color: var(--ink-muted); }
+.ts-btn:disabled { opacity: .4; cursor: default; }
+.ts-plus { align-self: center; margin-left: var(--space-1); }
+
+/* Loading: a 2 px line along the bottom edge that slides across. No spinner. */
+.ts-line { position: absolute; left: 0; right: 0; bottom: calc(var(--border-bold) * -1); height: var(--border-bold); overflow: hidden; pointer-events: none; }
+.ts-tab.is-loading .ts-line::before {
+  content: ""; position: absolute; inset: 0; background: var(--line);
+  transform: translateX(-100%);
+  animation: ts-load calc(var(--dur-enter) * 3) var(--ease) infinite;
+}
+@keyframes ts-load { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ts-tab.is-loading .ts-line::before { animation: none; transform: none; }
+}
+
+/* Toolbar for the active app tab, right side of the strip. */
+.ts-toolbar { flex: none; display: flex; align-items: center; gap: var(--space-1); }
+.ts-site { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); max-width: 220px; color: var(--ink-muted); font: 500 12px/16px var(--font-sans); }
+.ts-lock { display: grid; place-items: center; flex: none; }
+.ts-lock.is-insecure { color: var(--ink); }
+.ts-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Error and crash panel over #view. */
+.tab-panel {
+  position: absolute; inset: 0; z-index: 5; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-4);
+  padding: var(--space-10) var(--space-6);
+  background: var(--surface); color: var(--ink);
+}
+.tab-panel > * { max-width: 480px; margin: 0; }
+.tp-heading { font: 700 28px/32px var(--font-display); }
+.tp-line { color: var(--ink-muted); }
+.tp-button, .pk-home {
+  padding: var(--space-2) var(--space-4);
+  background: var(--action); color: var(--on-action);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+  font: 600 14px/20px var(--font-sans); cursor: pointer;
+}
+
+/* App picker. */
+.pk-overlay {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: var(--space-16);
+  background: var(--bar);
+}
+.pk-dialog {
+  width: min(480px, calc(100vw - var(--space-6) * 2)); max-height: calc(100vh - var(--space-16) * 2);
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4);
+  background: var(--surface); color: var(--ink);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
+  animation: pk-in var(--dur-tab) var(--ease) both;
+}
+@keyframes pk-in { from { opacity: 0; transform: translateY(8px); } }
+.pk-heading { margin: 0; font: 700 20px/24px var(--font-display); }
+.pk-input {
+  width: 100%; padding: var(--space-2) var(--space-4);
+  background: var(--surface); border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+}
+.pk-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.pk-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
+.pk-item[aria-selected="true"] { background: var(--action); color: var(--on-action); }
+.pk-logo { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.pk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pk-host { font-size: 12px; opacity: .75; }
+.pk-none, .pk-empty { margin: 0; padding: var(--space-2); color: var(--ink-muted); }
+.pk-home { align-self: flex-start; }
