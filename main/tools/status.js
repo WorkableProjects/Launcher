@@ -26,6 +26,23 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+// A ping may only reach a public https host (S9): no IP literals, localhost or internal-style names.
+// The allow-list below comes from repo-cache.json, which the app page writes, so this is the guard
+// that keeps a compromised page from making main probe the local network.
+function isPublicHttps(u) {
+  let url;
+  try {
+    url = new URL(u);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443')) return false;
+  const host = url.hostname.toLowerCase();
+  if (!host.includes('.') || host.startsWith('[') || /^[\d.]+$/.test(host)) return false;
+  if (/(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain)$/.test(host)) return false;
+  return true;
+}
+
 // Throws [INVALID] or [FORBIDDEN]; returns the de-duplicated list when every URL is allowed.
 function checkUrls(urls, repos, max = MAX_URLS) {
   if (!Array.isArray(urls) || urls.some((u) => typeof u !== 'string')) throw fail('INVALID', 'urls must be a list of strings');
@@ -34,7 +51,7 @@ function checkUrls(urls, repos, max = MAX_URLS) {
   for (const u of urls) {
     let ok;
     try {
-      ok = new URL(u).protocol === 'https:' && allowed.has(u);
+      ok = isPublicHttps(u) && allowed.has(u);
     } catch {
       ok = false;
     }
@@ -50,7 +67,7 @@ async function pingOne(url, { fetchFn, timeoutMs = TIMEOUT_MS, now = Date.now } 
   const start = now();
   let status;
   try {
-    const res = await fetchFn(url, { method: 'GET', redirect: 'follow', cache: 'no-store', signal: ctl.signal });
+    const res = await fetchFn(url, { method: 'GET', redirect: 'manual', cache: 'no-store', signal: ctl.signal });
     status = Number(res.status) || 0;
     try {
       if (res.body && typeof res.body.cancel === 'function') await res.body.cancel();
@@ -79,4 +96,4 @@ function register(ctx) {
   });
 }
 
-module.exports = { register, mapLimit, checkUrls, pingOne, pingAll, MAX_URLS, TIMEOUT_MS, CONCURRENCY };
+module.exports = { register, mapLimit, checkUrls, isPublicHttps, pingOne, pingAll, MAX_URLS, TIMEOUT_MS, CONCURRENCY };

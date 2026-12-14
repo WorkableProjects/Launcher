@@ -72,8 +72,18 @@ function register(ctx) {
   // Secrets: the shell may check, set and delete any valid name, and read back only RENDERER_SECRETS.
   ctx.handle('secrets:has', (meta, name) => secretsApi.has(name));
   ctx.handle('secrets:get', (meta, name) => secretsApi.getForRenderer(name));
-  ctx.handle('secrets:set', (meta, name, value) => secretsApi.set(name, value));
-  ctx.handle('secrets:delete', (meta, name) => secretsApi.delete(name));
+  // The shell may set or delete only RENDERER_WRITABLE_SECRETS; main modules use the service (S9).
+  const writable = (name) => {
+    if (!ctx.contract.RENDERER_WRITABLE_SECRETS.includes(name)) throw new Error('[FORBIDDEN] the app page may not change ' + String(name).split(':')[0]);
+  };
+  ctx.handle('secrets:set', (meta, name, value) => {
+    writable(name);
+    return secretsApi.set(name, value);
+  });
+  ctx.handle('secrets:delete', (meta, name) => {
+    writable(name);
+    return secretsApi.delete(name);
+  });
 
   // Vault
   ctx.on('vault:capture', (meta, payload) => vault.capture(meta, payload));

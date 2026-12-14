@@ -35,3 +35,12 @@ test('refuses hidden segments, NUL and bad encoding', () => {
   assert.equal(resolveAppPath(ROOT, '/renderer/a%00.js', DIRS), null);
   assert.equal(resolveAppPath(ROOT, '/renderer/%E0%A4%A', DIRS), null);
 });
+
+test('status pings reach public https hosts only (S9)', () => {
+  const { isPublicHttps, checkUrls } = require('../main/tools/status');
+  for (const u of ['https://workableprojects.github.io/Zuno/', 'https://zuno.example.com/', 'https://github.com/WorkableProjects/.github']) assert.equal(isPublicHttps(u), true, u);
+  for (const u of ['http://workableprojects.github.io/', 'https://127.0.0.1/', 'https://10.0.0.5/', 'https://[::1]/', 'https://localhost/', 'https://router.local/', 'https://nas/', 'https://a.example:8443/', 'https://u:p@a.example/', 'https://db.internal/'])
+    assert.equal(isPublicHttps(u), false, u);
+  // Even when the page puts a private URL in repo-cache.json, main refuses it.
+  assert.throws(() => checkUrls(['https://192.168.1.1/'], [{ url: 'https://192.168.1.1/' }]), /FORBIDDEN/);
+});

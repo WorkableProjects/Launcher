@@ -128,3 +128,20 @@ test('clear accepts a slug or a repo name and drops that repo vault entries', as
   await assert.rejects(x.data.clear({ repo: '' }), /\[INVALID\]/);
   await assert.rejects(x.data.clear({}), /\[INVALID\]/);
 });
+
+test('backups leave out webhook URLs, on export and on import of older files (S9)', async () => {
+  const files = {};
+  const a = dataSetup({ files, dialog: { showSaveDialog: async () => ({ canceled: false, filePath: '/tmp/w.iwbackup' }) } });
+  await a.secrets.set('anthropic-key', 'sk-1');
+  await a.secrets.set('webhook:abc', 'https://discord.com/api/webhooks/1/t');
+  await a.data.exportBackup({ passphrase: 'correct horse' });
+  const inside = decryptBackup(JSON.parse(files['/tmp/w.iwbackup']), 'correct horse');
+  assert.deepEqual(Object.keys(inside.secrets), ['anthropic-key']);
+
+  // An older backup that still holds a webhook URL imports without it.
+  files['/tmp/old.iwbackup'] = JSON.stringify(encryptBackup({ ...payload }, 'correct horse'));
+  const b = dataSetup({ files, dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: ['/tmp/old.iwbackup'] }) } });
+  await b.data.importBackup({ passphrase: 'correct horse' });
+  assert.equal(b.secrets.get('anthropic-key'), 'sk-1');
+  assert.equal(b.secrets.has('webhook:a'), false);
+});

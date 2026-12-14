@@ -98,8 +98,19 @@ function createData(deps) {
       filters: [{ name: 'Launcher backup', extensions: ['iwbackup'] }],
     });
     if (res.canceled || !res.filePath) return { saved: false };
+    // Webhook URLs are left out (S9): the webhook list (webhooks.json, S5) is not in the backup, so
+    // restored URLs would have nothing to belong to. A secret that cannot be decrypted is skipped
+    // rather than failing the whole export.
     const sec = {};
-    for (const name of secrets.names()) sec[name] = secrets.get(name);
+    for (const name of secrets.names()) {
+      if (name.startsWith('webhook:')) continue;
+      try {
+        const value = secrets.get(name);
+        if (typeof value === 'string') sec[name] = value;
+      } catch {
+        /* unreadable on this Mac: skipped */
+      }
+    }
     const file = encryptBackup({ vault: vault.exportAll(), secrets: sec }, passphrase);
     try {
       await fs.promises.writeFile(res.filePath, JSON.stringify(file), { mode: 0o600 });
@@ -137,7 +148,8 @@ function createData(deps) {
     }
     const payload = decryptBackup(file, passphrase);
     for (const [name, value] of Object.entries(payload.secrets)) {
-      if (secretOwner(name) !== null) await secrets.set(name, value);
+      // Older backups may hold webhook URLs; without the webhook list they are skipped (S9).
+      if (secretOwner(name) !== null && !name.startsWith('webhook:')) await secrets.set(name, value);
     }
     const repos = await vault.importAll(payload.vault);
     return { imported: true, repos };

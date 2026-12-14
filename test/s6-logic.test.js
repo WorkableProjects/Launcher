@@ -98,7 +98,8 @@ test('status: result mapping with an injected fetch', async () => {
   assert.equal(res[1].status, 503);
   assert.match(res[0].checkedAt, /^\d{4}-\d\d-\d\dT/);
   assert.equal(calls[0].opts.method, 'GET');
-  assert.equal(calls[0].opts.redirect, 'follow');
+  // Redirects are not followed (S9): a 3xx already counts as up, and following could leave the allowed host.
+  assert.equal(calls[0].opts.redirect, 'manual');
   assert.equal(calls[0].opts.cache, 'no-store');
   assert.ok(calls.includes('cancelled'), 'body cancelled');
 });

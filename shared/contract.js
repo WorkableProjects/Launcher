@@ -326,6 +326,9 @@ const SECRETS = Object.freeze({
 });
 // The only secrets the renderer may read back (the home page calls the GitHub API itself).
 const RENDERER_SECRETS = Object.freeze(['github-token']);
+// The only secrets the renderer may set or delete (S9). Webhook URLs go through webhooks:save,
+// which validates them; the renderer never writes webhook:* directly.
+const RENDERER_WRITABLE_SECRETS = Object.freeze(['github-token', 'anthropic-key']);
 
 function secretOwner(name) {
   if (SECRETS[name]) return SECRETS[name].owner;
@@ -416,6 +419,7 @@ const CONTRACT = Object.freeze({
   STORE_FILES,
   SECRETS,
   RENDERER_SECRETS,
+  RENDERER_WRITABLE_SECRETS,
   secretOwner,
   RENDERER_MODULES,
   TOOLS,

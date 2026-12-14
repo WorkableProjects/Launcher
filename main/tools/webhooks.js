@@ -66,6 +66,12 @@ function register(ctx, deps = {}) {
     const body = L.buildBody(a.payload);
     const url = await secrets().get('webhook:' + a.id);
     if (!url) throw new Error('[INVALID] This webhook has no saved URL. Edit it and add one.');
+    // Check again at send time: the stored value must still be a Discord webhook URL (S9).
+    try {
+      L.validateWebhookUrl(url);
+    } catch {
+      throw new Error('[INVALID] This webhook has no valid saved URL. Edit it and add one.');
+    }
     const result = await L.sendBody({ url, body, doFetch });
     const hist = loadHistory();
     hist.sends = L.addHistory(hist.sends, {
