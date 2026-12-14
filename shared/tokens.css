@@ -19,11 +19,27 @@
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* Spacing scale: 4 / 8 / 16 / 24 / 40 / 64 */
-  --space-1: 4px; --space-2: 8px; --space-4: 16px; --space-6: 24px; --space-10: 40px; --space-16: 64px;
+  /* Type scale (v0.0.3 design system, DESIGN.md). Use with `font:`; never hand-write sizes. */
+  --type-display: 700 40px/44px var(--font-display);  /* Home greeting only */
+  --type-title: 700 26px/32px var(--font-display);    /* one per view: the page title */
+  --type-heading: 700 17px/24px var(--font-display);  /* section headings */
+  --type-body: 400 14px/20px var(--font-sans);
+  --type-body-strong: 600 14px/20px var(--font-sans);
+  --type-ui: 500 13px/18px var(--font-sans);          /* buttons, rows, tabs */
+  --type-small: 400 13px/18px var(--font-sans);       /* descriptions, hints */
+  --type-caption: 500 12px/16px var(--font-sans);     /* meta, badges, group labels */
+  --type-mono: 400 13px/20px var(--font-mono);
 
-  /* Shape */
-  --radius-sm: 2px; --radius-md: 4px; --radius-lg: 10px; --radius-pill: 999px;
+  /* Spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 64 */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+
+  /* Shape: one radius per size of thing (DESIGN.md "Shapes") */
+  --radius-sm: 4px;   /* badges, kbd, small marks */
+  --radius-md: 6px;   /* controls: buttons, inputs, rows */
+  --radius-lg: 10px;  /* cards, panels, menus, dialogs */
+  --radius-xl: 14px;  /* app icons */
+  --radius-pill: 999px;
   --border-hair: 1px; --border-bold: 2px;
 
   /* Layout */
@@ -31,8 +47,13 @@
   --tabstrip-height: 40px;
   --traffic-lights-inset: 78px; /* hidden-inset title bar: room for the window buttons */
   --sidebar-width: 240px;
-  --sidebar-rail-width: 64px;
-  --control-height: 38px;
+  --sidebar-rail-width: 56px;
+  --page-max: 880px;      /* tool and settings pages */
+  --page-narrow: 640px;   /* forms, single-column settings */
+  --control-height: 34px;
+  --control-sm: 28px;
+  --control-lg: 40px;
+  --row-height: 32px;     /* sidebar and list rows */
 
   /* Motion (plan 4.5): one curve, fixed durations */
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -52,26 +73,32 @@
   --surface: #ffffff; --surface-panel: #fafafa; --surface-raised: #f2f2f2;
   --surface-hover: #ebebeb; --surface-active: #e2e2e2; --mark: #000000;
   --ink: #000000; --ink-secondary: #262626; --ink-muted: #4a4a4a; --ink-disabled: #767676;
-  --line: #000000; --border-hover: rgba(0, 0, 0, .35); --focus-ring: #000000;
+  --line: #000000; --border-hover: rgba(0, 0, 0, .35); --focus-ring: #00737a;
   --action: #000000; --on-action: #ffffff;
   --bar: rgba(255, 255, 255, .72); --hair: rgba(0, 0, 0, .12);
   --status-success: #136f3a; --status-success-bg: rgba(19, 111, 58, .12);
   --status-warning: #8f4f00; --status-warning-bg: rgba(143, 79, 0, .12);
   --status-danger: #b42318; --status-danger-bg: rgba(180, 35, 24, .12);
   --status-info: #0c5887; --status-info-bg: rgba(12, 88, 135, .12);
+  --accent: #00737a; --on-accent: #ffffff; --accent-soft: rgba(0, 115, 122, .10);
+  --surface-selected: rgba(0, 115, 122, .10); --line-strong: rgba(0, 0, 0, .22);
+  --shadow-raise: 0 1px 2px rgba(0, 0, 0, .06); --shadow-pop: 0 12px 32px -8px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .08);
   color-scheme: light;
 }
 [data-theme="dark"] {
   --surface: #09090b; --surface-panel: #111216; --surface-raised: #181920;
   --surface-hover: #22242e; --surface-active: #2a2d3a; --mark: #ffffff;
   --ink: #ffffff; --ink-secondary: #e2e2e6; --ink-muted: #b3b3bc; --ink-disabled: #787885;
-  --line: #ffffff; --border-hover: rgba(255, 255, 255, .32); --focus-ring: #ffffff;
+  --line: #ffffff; --border-hover: rgba(255, 255, 255, .32); --focus-ring: #5ce1e6;
   --action: #ffffff; --on-action: #09090b;
   --bar: rgba(9, 9, 11, .78); --hair: rgba(255, 255, 255, .14);
   --status-success: #3dd68c; --status-success-bg: rgba(61, 214, 140, .16);
   --status-warning: #f5b942; --status-warning-bg: rgba(245, 185, 66, .16);
   --status-danger: #ff6b6b; --status-danger-bg: rgba(255, 107, 107, .16);
   --status-info: #6ec4ff; --status-info-bg: rgba(110, 196, 255, .16);
+  --accent: #5ce1e6; --on-accent: #09090b; --accent-soft: rgba(92, 225, 230, .12);
+  --surface-selected: rgba(92, 225, 230, .10); --line-strong: rgba(255, 255, 255, .24);
+  --shadow-raise: 0 1px 2px rgba(0, 0, 0, .4); --shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .4);
   color-scheme: dark;
 }
 [data-theme="cyan"] {
@@ -85,6 +112,9 @@
   --status-warning: #6b3b00; --status-warning-bg: rgba(107, 59, 0, .14);
   --status-danger: #8f160d; --status-danger-bg: rgba(143, 22, 13, .14);
   --status-info: #083e61; --status-info-bg: rgba(8, 62, 97, .14);
+  --accent: #0a0a0a; --on-accent: #5ce1e6; --accent-soft: rgba(10, 10, 10, .10);
+  --surface-selected: rgba(10, 10, 10, .10); --line-strong: rgba(10, 10, 10, .32);
+  --shadow-raise: 0 1px 2px rgba(10, 10, 10, .12); --shadow-pop: 0 12px 32px -8px rgba(10, 10, 10, .32);
   color-scheme: light;
 }
 [data-theme="pink"] {
@@ -98,6 +128,9 @@
   --status-warning: #593000; --status-warning-bg: rgba(89, 48, 0, .16);
   --status-danger: #690b05; --status-danger-bg: rgba(105, 11, 5, .16);
   --status-info: #052e4a; --status-info-bg: rgba(5, 46, 74, .16);
+  --accent: #0a0a0a; --on-accent: #ff009d; --accent-soft: rgba(10, 10, 10, .12);
+  --surface-selected: rgba(10, 10, 10, .12); --line-strong: rgba(10, 10, 10, .34);
+  --shadow-raise: 0 1px 2px rgba(10, 10, 10, .14); --shadow-pop: 0 12px 32px -8px rgba(10, 10, 10, .34);
   color-scheme: light;
 }
 
