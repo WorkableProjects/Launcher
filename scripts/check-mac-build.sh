@@ -38,6 +38,27 @@ SIG="$(codesign -dv --verbose=4 "$APP" 2>&1)"; echo "$SIG"
 case "$SIG" in *"Signature=adhoc"*) ok "ad-hoc signature" ;; *) fail "bundle is not ad-hoc signed" ;; esac
 if codesign --verify --deep --strict "$APP" 2>&1; then ok "codesign --verify passed"; else fail "codesign --verify failed"; fi
 
+section "Electron fuses (S9)"
+# Reads the fuse wire from the built binary; each must match electron-builder.yml electronFuses.
+FUSES="$(node -e '
+  const { getCurrentFuseWire, FuseV1Options: O } = require("@electron/fuses");
+  getCurrentFuseWire(process.argv[1]).then((w) => {
+    const want = { RunAsNode: 48, EnableNodeOptionsEnvironmentVariable: 48, EnableNodeCliInspectArguments: 48,
+      EnableCookieEncryption: 49, OnlyLoadAppFromAsar: 49, EnableEmbeddedAsarIntegrityValidation: 49,
+      GrantFileProtocolExtraPrivileges: 48 };
+    let bad = 0;
+    for (const [name, v] of Object.entries(want)) {
+      const got = w[O[name]];
+      const okv = got === v;
+      if (!okv) bad++;
+      console.log((okv ? "ok:   " : "FAIL: ") + name + " = " + (got === 49 ? "on" : got === 48 ? "off" : String(got)));
+    }
+    process.exit(bad ? 1 : 0);
+  }, (e) => { console.log("FAIL: could not read fuses: " + e.message); process.exit(1); });
+' "$APP" 2>&1)"; FRC=$?
+echo "$FUSES"
+[ $FRC -eq 0 ] || fail "Electron fuses do not match electron-builder.yml"
+
 section "Dock icons"
 for f in default dark mono; do
   if [ -f "$APP/Contents/Resources/dock/$f.png" ]; then ok "Resources/dock/$f.png"; else fail "Resources/dock/$f.png is missing"; fi
