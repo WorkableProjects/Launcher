@@ -15,9 +15,10 @@ function loadCss() {
   document.head.append(link);
 }
 
-async function pickMark() {
-  const head = await fetch('/branding/w-mark.png', { method: 'HEAD' }).catch(() => null);
-  return head && head.ok ? '/branding/w-mark.png' : '/branding/Default.png';
+// Main reports which optional branding files exist (app:info), so no 404 probe shows in the console.
+async function pickMark(api) {
+  const info = await api.app.info().catch(() => null);
+  return info && info.branding && info.branding.wMark ? '/branding/w-mark.png' : '/branding/Default.png';
 }
 
 // The four theme surfaces, read from the tokens through a hidden probe element.
@@ -184,7 +185,7 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
   window.addEventListener('pointerdown', onSkip, true);
 
   // The mark: Plan 6.2. w-mark.png when it exists, else the app icon. One image, never redrawn.
-  img.src = await pickMark();
+  img.src = await pickMark(api);
   await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
   if (kind === 'full' || kind === 'welcome') {
     await Promise.race([document.fonts.load('700 48px "Space Grotesk"').catch(() => {}), new Promise((r) => setTimeout(r, 300))]);

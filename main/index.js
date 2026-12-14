@@ -184,6 +184,12 @@ s0.handle('app:info', () => ({
   arch: process.arch,
   dataDir,
   smoke: SMOKE,
+  // Which optional branding files were supplied (plan 6.2), so pages need not probe for them.
+  branding: {
+    wMark: fs.existsSync(path.join(ROOT, 'branding', 'w-mark.png')),
+    tray: fs.existsSync(path.join(ROOT, 'branding', 'tray', 'trayTemplate.png')),
+    dmgBackground: fs.existsSync(path.join(ROOT, 'branding', 'dmg-background.png')),
+  },
 }));
 s0.handle('app:openExternal', (meta, url) => {
   let u;
@@ -262,7 +268,9 @@ function serveApp(request) {
   const url = new URL(request.url);
   if (url.host !== C.APP.host) return new Response('Not found', { status: 404 });
   const file = resolveAppPath(ROOT, url.pathname, SERVED_DIRS);
-  if (!file) return new Response('Not found', { status: 404 });
+  // A missing file is a plain 404 (optional assets such as branding/w-mark.png are probed with HEAD);
+  // net.fetch on a missing file:// URL fails with ERR_UNEXPECTED instead.
+  if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
   return net.fetch(pathToFileURL(file).toString());
 }
 

@@ -85,9 +85,16 @@ export function logoFor(name, config = defaultConfig) {
   return null;
 }
 
-// Hides private repos, and forks and archived repos when the config says so.
+// Hides private repos, forks and archived repos when the config says so, and GitHub's special
+// repos whose names start with a dot (.github is the org profile, not an app; owner decision).
 export function visibleRepos(list, config = defaultConfig) {
-  return list.filter((r) => !r.private && !(config.hideForks && r.fork) && !(config.hideArchived && r.archived));
+  return list.filter(
+    (r) =>
+      !r.private &&
+      !(config.hideForks && r.fork) &&
+      !(config.hideArchived && r.archived) &&
+      !(config.hideDotRepos !== false && String(r.name || '').startsWith('.')),
+  );
 }
 
 // GitHub API list -> repo-cache.json. `repos` holds only launched repos that have a link (S1's

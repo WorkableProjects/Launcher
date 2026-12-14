@@ -99,9 +99,9 @@ From run 49243129674 (`scripts/check-mac-build.sh`):
 - Real AI Chat and Discord webhook sends (need your API key and a webhook).
 
 ## Owner decisions still open
-1. Admin key after a restart: restore automatically after a restart and only offer "Restore key" after Lock (recommended), or keep the toast every launch.
+1. ~~Admin key after a restart~~ **Done:** restored quietly when the app reopens (can be turned off per app on the Saved data screen); after Lock it is only offered.
 2. Cmd+1 selects Home today; or make Cmd+1 the first app.
-3. Hide the `.github` repo tile (it links to github.com, which opens in the browser).
+3. ~~Hide the `.github` tile~~ **Done:** dot-repos are hidden in the app (`hideDotRepos` in `renderer/home/config.js`).
 4. Tile radii 10/12 px and hover shadow (frontend parity) versus the plan's 2/4 px flat rule.
 5. AI Chat refusal fallbacks are on (a declined request is retried on a fallback model; may add cost).
 6. Assets: README screenshot, `dmg-background.png`, `w-mark.png` (the intro uses the full app icon today), menu bar icons.

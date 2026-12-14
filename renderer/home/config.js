@@ -24,6 +24,10 @@ export const config = {
   // Hide forks and archived repos.
   hideForks: true,
   hideArchived: true,
+
+  // Hide GitHub's special dot-repos (.github is the org profile, not an app). App only; the web
+  // frontend on main still lists it.
+  hideDotRepos: true,
 };
 
 export const { org, launcherLaunched, launcherRepo, noLink, logos, links, hideForks, hideArchived } = config;

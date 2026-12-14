@@ -87,3 +87,10 @@ test('dock menu template: recent apps mapped to the cache, max 5', () => {
   assert.deepStrictEqual(opened, ['R1']);
   assert.deepStrictEqual(buildDockTemplate(null, null, { openApp() {} }), []);
 });
+
+test('Home hides dot-repos such as .github (owner decision)', async () => {
+  const { visibleRepos } = await import('../renderer/home/logic.js');
+  const list = [{ name: '.github' }, { name: 'Zuno' }, { name: 'ChemistryWorks' }];
+  assert.deepEqual(visibleRepos(list).map((r) => r.name), ['Zuno', 'ChemistryWorks']);
+  assert.deepEqual(visibleRepos(list, { hideDotRepos: false }).map((r) => r.name), ['.github', 'Zuno', 'ChemistryWorks']);
+});

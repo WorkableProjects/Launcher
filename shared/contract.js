@@ -196,7 +196,7 @@ const BOOTSTRAP_CHANNEL = 'contract:bootstrap'; // sync, preload only, answered 
 
 const CHANNELS = Object.freeze({
   // App (S0)
-  'app:info': { kind: 'invoke', from: 'shell', owner: 'S0', sig: '() -> { name, version, platform, arch, dataDir, smoke }' },
+  'app:info': { kind: 'invoke', from: 'shell', owner: 'S0', sig: '() -> { name, version, platform, arch, dataDir, smoke, branding: { wMark, tray, dmgBackground } }' },
   'app:openExternal': { kind: 'invoke', from: 'shell', owner: 'S0', sig: '(url) -> void   // https: and mailto: only' },
   'app:getAppearance': { kind: 'invoke', from: 'shell', owner: 'S0', sig: '() -> { dark, reducedMotion }' },
   'app:appearance': { kind: 'event', from: 'shell', owner: 'S0', sig: '{ dark, reducedMotion }' },
