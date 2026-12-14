@@ -8,11 +8,13 @@ Each item has: what to do, who does it (**Owner** = you, on GitHub or a real Mac
 
 ## Phase 1: First release (v0.0.1)
 
-**1.1 Push the release tag** (Owner)
-The cloud session could not push tags (its git proxy only allows the `app-macOS` branch). `package.json` is already at `0.0.1` on `app-macOS`.
-- Either: GitHub > Releases > "Draft a new release" > tag `v0.0.1`, target `app-macOS` > Publish. Creating the tag starts `.github/workflows/mac-build.yml`, and it may attach the DMG, zip and `latest.json` to that release; GitHub can also refuse because the release already exists. For a clean run, use the next option.
-- Or, on your computer: `git fetch origin app-macOS && git tag v0.0.1 origin/app-macOS && git push origin v0.0.1`. The workflow then builds and publishes the release itself.
-- Done when: the release shows `Itz-Workable-Launcher-0.0.1-universal.dmg`, `...-universal-mac.zip` and `latest.json`, and the workflow's release job is green.
+**1.1 Finish the v0.0.1 release** (Owner)
+State: the release "Launcher-macOS Version 0.0.1" (pre-release) exists and the tag points at `3972d73`. That tag's build passed, but its release step failed ("a release with the same tag name already exists"). The workflow is now fixed to upload into an existing release, but a re-run would reuse the old workflow from the tag's commit. Cloud sessions cannot push tags or edit releases, so one of these is yours:
+- **Quickest, no new build:** open the [failed run](https://github.com/WorkableProjects/Launcher/actions/runs/49245545971), download the `macos-build` artifact, unzip it, then edit the v0.0.1 release and drag in `Itz-Workable-Launcher-0.0.1-universal.dmg`, `Itz-Workable-Launcher-0.0.1-universal-mac.zip` and `latest.json`. These are the exact files the green build made; their SHA-256 match `latest.json` (zip `a12cec16...1b75`, DMG `4c3ff873...2db4`).
+- **Or rebuild with the fixed workflow:** move the tag to the latest `app-macOS` commit on your computer: `git fetch origin && git tag -f v0.0.1 origin/app-macOS && git push -f origin v0.0.1`. The new run uploads into the existing release and keeps its title, notes and pre-release flag.
+- Done when: the release shows the DMG, the zip and `latest.json`.
+
+**Next releases:** either way works now. Make the release on GitHub (Releases > Draft a new release, new tag `v<version>`, target `app-macOS`), or push a tag; the workflow uploads into the release if it exists or creates it if not. Set `version` in `package.json` first.
 
 **1.2 Check the release job ran the version check** (Owner or Agent)
 The release job refuses to publish if `package.json` version and the tag differ. If it fails, set `version` to match the tag on `app-macOS`, push, delete the tag (`git push origin :refs/tags/v0.0.1`) and tag again.
