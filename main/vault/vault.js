@@ -106,6 +106,11 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
   }
 
   // Called for every vault:capture from a tab. meta.tab.repo is trusted, the payload's repo is not (there is none).
+  // Restore-on-open is on unless the user turned it off for that app (owner decision, S9).
+  function autoOn(repo) {
+    return load().settings.autoRestore[repo] !== false;
+  }
+
   async function capture(meta, payload) {
     const repo = meta && meta.tab && meta.tab.repo;
     if (!repo || !meta.sender || !payload || typeof payload !== 'object') return { handled: false };
@@ -145,12 +150,17 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
       return { handled: true, saved: true };
     }
 
-    // value === null: the key is gone in this tab.
+    // value === null: the key is gone in this tab. Two cases (owner decision, S9):
+    //   missing  the first report from this tab has no key: the app was reopened (sessionStorage does
+    //            not survive a restart). Restore it without asking, unless turned off for this app.
+    //   removed  the key was there and went away while open: the user pressed Lock. Never restore on
+    //            its own; the shell offers "Restore key".
     t.keys.set(slot, 'absent');
     const e = entry(repo, area, key);
     if (!e || was === 'absent') return { handled: true, wiped: false };
+    const reason = was === 'present' ? 'removed' : 'missing';
     let restored = false;
-    if (load().settings.autoRestore[repo] === true) {
+    if (reason === 'missing' && autoOn(repo)) {
       try {
         restored = await writeInto(meta.sender, area, key, decrypt(e), meta.tab.startUrl);
       } catch (err) {
@@ -158,8 +168,8 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
       }
       if (restored) t.keys.set(slot, 'present');
     }
-    emit('vault:wiped', { repo, key, restored });
-    return { handled: true, wiped: true, restored };
+    emit('vault:wiped', { repo, key, restored, reason });
+    return { handled: true, wiped: true, restored, reason };
   }
 
   async function restore({ repo, key } = {}) {
@@ -194,7 +204,7 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
           savedAt: e.savedAt,
           present: [...tabs.values()].some((t) => t.repo === repo && isLive(t) && t.keys.get(e.area + '|' + e.key) === 'present'),
         })),
-      autoRestore: s.settings.autoRestore[repo] === true,
+      autoRestore: autoOn(repo),
     }));
   }
 
@@ -208,7 +218,9 @@ function createVault({ store, crypto, targets, emit, now = () => new Date().toIS
   }
 
   function getSettings() {
-    return { autoRestore: { ...load().settings.autoRestore } };
+    const out = {};
+    for (const repo of Object.keys(targets)) out[repo] = autoOn(repo);
+    return { autoRestore: out };
   }
 
   async function setAutoRestore({ repo, on } = {}) {

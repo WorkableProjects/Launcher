@@ -83,11 +83,22 @@ async function run({ ctx, crypto }) {
     await vault.restore({ repo: 'ChemistryWorks', key: 'cw:adminKey' });
     results.restoredValue = (await wc.executeJavaScript('sessionStorage.getItem("cw:adminKey")')) === '"abc123"';
     await wait(1500); // let the preload's 1 s poll see the restored value
-    await vault.setAutoRestore({ repo: 'ChemistryWorks', on: true });
+    // Lock (removed while open) is never restored on its own, even with restore on open switched on.
+    const before = events.length;
     await wc.executeJavaScript('sessionStorage.removeItem("cw:adminKey"); 1');
-    results.autoRestored = await until(() => events.some(([, p]) => p.restored === true));
-    results.autoRestoredValue = (await wc.executeJavaScript('sessionStorage.getItem("cw:adminKey")')) === '"abc123"';
+    results.lockOffered = await until(() => events.slice(before).some(([, p]) => p.reason === 'removed' && p.restored === false));
+    await wait(1200);
+    results.lockStaysLocked = (await wc.executeJavaScript('sessionStorage.getItem("cw:adminKey")')) === null;
+    // Reopen: a new tab has an empty sessionStorage; the key comes back without asking (default on).
+    const win2 = new BrowserWindow({
+      show: false,
+      webPreferences: { partition: C.appPartition('ChemistryWorks'), preload: path.join(ctx.root, 'preload', 'tab.js'), sandbox: true, contextIsolation: true },
+    });
+    await win2.loadURL('http://127.0.0.1:' + server.address().port + '/');
+    results.autoRestored = await until(() => events.some(([, p]) => p.reason === 'missing' && p.restored === true));
+    results.autoRestoredValue = (await win2.webContents.executeJavaScript('sessionStorage.getItem("cw:adminKey")')) === '"abc123"';
     results.captureCount = captures.length;
+    win2.destroy();
     win.destroy();
     server.close();
   }

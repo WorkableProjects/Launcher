@@ -27,7 +27,7 @@ Every file carries `"v": 1` at the top level. A section that changes its file's 
 | `window.json` | S1 | main | no | `bounds` `{ x, y, width, height }`. `maximized`, `fullscreen` (bool). |
 | `tabs.json` | S1 | main | no | `tabs`: `{ id, repo, url }[]` in strip order. `activeId` (tab id or `home`). |
 | `secrets.json` | S3 | main | no | `items`: `{ [name]: base64 safeStorage ciphertext }`. Names: see below. |
-| `vault.json` | S3 | main | no | `settings.autoRestore`: `{ [repo]: bool }`. `entries`: `{ repo, area: 'local' \| 'session', key, cipher (base64 safeStorage), savedAt }[]`. |
+| `vault.json` | S3 | main | no | `settings.autoRestore`: `{ [repo]: bool }` (restore the key when the app reopens; missing means on). `entries`: `{ repo, area: 'local' \| 'session', key, cipher (base64 safeStorage), savedAt }[]`. |
 | `webhooks.json` | S5 | main | no | `webhooks`: `{ id, name, createdAt }[]`. The URL is the secret `webhook:<id>`. |
 | `webhook-history.json` | S5 | main | no | `sends`: `{ id, webhookId, sentAt, ok, status, preview }[]`, newest first, max 200. |
 | `update-state.json` | S7 | main | no | `lastCheckAt` (ISO). `downloaded`: `{ version, path, sha256 }` or null. `skippedVersion`. |

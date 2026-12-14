@@ -67,7 +67,10 @@ export async function mount(ctx) {
   }
 
   /* ---------- Vault notices (always on) ---------- */
-  api.on('vault:wiped', async ({ repo, key, restored }) => {
+  // reason 'missing': the app was reopened and the key was restored quietly (or, if restore on open
+  // is off or failed, offered). reason 'removed': the user pressed Lock; offer it back (S9).
+  api.on('vault:wiped', async ({ repo, key, restored, reason }) => {
+    if (restored && reason === 'missing') return;
     await refreshTitles();
     const title = titleFor(repo);
     const label = ((targetFor(repo, key) || {}).label || 'saved key').toLowerCase();
@@ -75,7 +78,7 @@ export async function mount(ctx) {
       bus.emit('toast', { text: 'Restored the saved ' + label + ' for ' + title + '.' });
     } else {
       bus.emit('toast', {
-        text: title + ' removed its ' + label + '.',
+        text: reason === 'missing' ? title + ' has no ' + label + ' yet.' : title + ' removed its ' + label + '.',
         action: {
           label: 'Restore key',
           run: () => api.vault.restore({ repo, key }).catch((e) => bus.emit('toast', { text: errorText(e) })),
@@ -166,7 +169,7 @@ export async function mount(ctx) {
             type: 'checkbox', id, checked: v.autoRestore,
             onchange: (e) => run(() => api.vault.setAutoRestore({ repo: v.repo, on: e.target.checked })),
           }),
-          h('label', { for: id, text: 'Restore the admin key automatically' })),
+          h('label', { for: id, text: 'Restore the admin key when the app opens' })),
       );
     }
 
