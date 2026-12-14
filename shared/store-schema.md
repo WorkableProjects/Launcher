@@ -75,6 +75,7 @@ type UpdateState = {
   progress: number | null;   // 0..1 while downloading
   error: string | null;
   releaseUrl: string | null; // for the manual fallback
+  userInitiated?: boolean;   // true on events from a check the user started (errors are shown only then)
 };
 ```
 
