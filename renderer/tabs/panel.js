@@ -17,8 +17,7 @@ export function createPanel(onReload) {
   const heading = el('h2', { class: 'tp-heading' });
   const line = el('p', { class: 'tp-line' });
   const detail = el('p', { class: 'tp-line tp-code' });
-  detail.style.fontSize = '14px';
-  const button = el('button', { type: 'button', class: 'tp-button', 'aria-label': 'Reload page', text: 'Reload page' });
+  const button = el('button', { type: 'button', class: 'btn btn-primary', 'aria-label': 'Reload page', text: 'Reload page' });
   button.addEventListener('click', onReload);
   const panel = el('div', { id: 'tab-panel', class: 'tab-panel', role: 'alert', hidden: true }, [heading, line, detail, button]);
   const view = document.getElementById('view');

@@ -1,5 +1,6 @@
 // AI Chat (S5): bring-your-own key, streaming replies, saved conversations.
 import { parseBlocks, parseInline, titleFrom, modelOptions, capHistory, settleSend } from '/renderer/tools/chat/format.js';
+import { flashCopied } from '../utils/dom.js';
 
 const FILE = 'chat-history.json';
 const KEY = 'anthropic-key';
@@ -83,11 +84,11 @@ function renderBody(container, text, streaming) {
       copy.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(b.text);
-          copy.textContent = 'Copied';
+          flashCopied(copy);
         } catch {
           copy.textContent = 'Copy failed';
+          setTimeout(() => (copy.textContent = 'Copy'), 1500);
         }
-        setTimeout(() => (copy.textContent = 'Copy'), 1500);
       });
       if (!b.open) bar.append(copy);
       const pre = el('pre');

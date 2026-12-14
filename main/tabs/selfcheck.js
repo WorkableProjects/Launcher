@@ -85,7 +85,8 @@ function start(ctx, t) {
       } else {
         const snap = t.snapshot();
         check('tabs restored in order', snap.tabs.map((x) => x.repo).join() === 'A,B');
-        check('active tab restored', snap.activeId === 't1');
+        // v0.0.3: every launch plays an intro, which shows Home and then restores the active tab.
+        check('active tab restored', await until(() => t.snapshot().activeId === 't1'));
         check('active view built', await until(() => t.hasView('t1')));
         check('background tab has no view yet', !t.hasView('t2'));
         t.activate('t2');

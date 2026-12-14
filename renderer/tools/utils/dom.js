@@ -13,22 +13,46 @@ export function h(tag, props = {}, ...kids) {
   return el;
 }
 
-// A button that copies `getText()` and says "Copied" for a moment.
+const copyTimers = new WeakMap();
+const copyLabels = new WeakMap();
+
+export function flashCopied(button) {
+  if (!copyLabels.has(button)) copyLabels.set(button, button.textContent);
+  clearTimeout(copyTimers.get(button));
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M5 12l5 5L20 7');
+  svg.append(path);
+  button.replaceChildren(svg, document.createTextNode('Copied'));
+  copyTimers.set(button, setTimeout(() => {
+    button.textContent = copyLabels.get(button) || 'Copy';
+  }, 1500));
+}
+
+// A button that copies `getText()` and flashes success for a moment.
 export function copyButton(getText, label = 'Copy', name) {
-  const b = h('button', { type: 'button', class: 'ut-btn', text: label });
+  const b = h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: label });
   if (name) b.setAttribute('aria-label', name);
-  let t = null;
   b.addEventListener('click', async () => {
     const text = getText();
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      b.textContent = 'Copied';
+      flashCopied(b);
     } catch {
       b.textContent = 'Not copied';
+      clearTimeout(copyTimers.get(b));
+      copyTimers.set(b, setTimeout(() => (b.textContent = label), 1500));
     }
-    clearTimeout(t);
-    t = setTimeout(() => (b.textContent = label), 1500);
   });
   return b;
 }

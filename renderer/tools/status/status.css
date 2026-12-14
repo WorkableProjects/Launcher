@@ -1,20 +1,26 @@
-/* App Status (S6). Tokens only. */
-.st { max-width: var(--page-max); margin: 0 auto; padding: var(--space-10) var(--space-8) var(--space-16); }
-.st-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-1); }
-.st-title { font: var(--type-title); letter-spacing: -.02em; margin: 0; }
+/* App Status (S6). Layout only: .page, .page-title, .btn and .glass come from renderer/shell/shell.css.
+   Tokens only. */
+.st-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-1); }
+.st-title { margin: 0; }
 .st-sub { margin: 0 0 var(--space-6); color: var(--ink-muted); font: var(--type-small); min-height: 22px; }
-.st-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  height: var(--control-height); padding: 0 var(--space-3);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
-  background: var(--surface-raised); color: var(--ink);
-  font: var(--type-ui); white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
+.st-btn { flex: none; white-space: nowrap; }
+.st-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Spinner while pinging: a ring with one lit edge. Reduced motion keeps the ring and stops it turning. */
+.st-spin {
+  width: 12px; height: 12px; box-sizing: border-box; flex: none;
+  border: 2px solid var(--hair); border-top-color: var(--ink-secondary); border-radius: 50%;
+  animation: st-spin calc(var(--dur-enter) * 2) var(--ease) infinite;
 }
-.st-btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-hover); }
-.st-btn:active { transform: scale(.98); }
-.st-btn:disabled { opacity: .6; cursor: default; }
-.st-list { list-style: none; margin: 0; padding: 0; background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); overflow: hidden; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+
+.st-offline {
+  display: inline-flex; align-items: center; margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill); color: var(--ink-secondary); font: var(--type-caption);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
+}
+
+.st-list { list-style: none; margin: 0; padding: 0; background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); overflow: hidden; box-shadow: inset 0 1px 0 var(--highlight); }
 .st-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px 120px minmax(0, 200px); align-items: center; min-height: 56px; gap: var(--space-4); padding: var(--space-3) var(--space-4); }
 .st-row + .st-row { border-top: var(--border-hair) solid var(--hair); }
 .st-logo { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: var(--radius-sm); }
@@ -23,13 +29,27 @@
 .st-name span, .st-meta { color: var(--ink-muted); font: var(--type-caption); font-weight: 400; }
 .st-meta { font-variant-numeric: tabular-nums; }
 .st-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-ms-success { color: var(--status-success); }
+.st-ms-warning { color: var(--status-warning); }
+.st-ms-danger { color: var(--status-danger); }
 .st-state { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-ui); }
-.st-dot { width: 8px; height: 8px; border-radius: 50%; border: 0; background: var(--ink-disabled); box-sizing: border-box; }
+.st-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; border: 0; background: var(--ink-disabled); box-sizing: border-box; }
 .st-up .st-state { color: var(--status-success); }
 .st-up .st-dot { background: var(--status-success); }
 .st-down .st-state { color: var(--status-danger); }
 .st-down .st-dot { background: var(--status-danger); }
 .st-unknown .st-dot { background: var(--ink-disabled); }
+
+/* Up dots: a slow, faint ring that grows and fades. Transform and opacity only. */
+.st-up .st-dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--status-success);
+  opacity: 0; animation: st-ring calc(var(--dur-enter) * 4.8) var(--ease) infinite;
+}
+@keyframes st-ring { 0% { opacity: .45; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(2.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .st-spin, .st-up .st-dot::after { animation: none; }
+}
+
 .st-empty { margin: 0; }
 .st-empty p { margin: 0 0 var(--space-4); }
 @media (max-width: 760px) { .st-row { grid-template-columns: 32px minmax(0, 1fr) 96px; } .st-row .st-meta { display: none; } }

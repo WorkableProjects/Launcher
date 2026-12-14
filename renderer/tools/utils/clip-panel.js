@@ -1,5 +1,5 @@
 // Clipboard history panel (S6). The history lives in main; this only shows it.
-import { h } from './dom.js';
+import { h, flashCopied } from './dom.js';
 
 function firstLine(text) {
   const line = String(text).split(/\r?\n/).find((l) => l.trim()) || '';
@@ -18,7 +18,7 @@ export function clipPanel(api, onCleanup) {
     text: 'Kept in memory until you quit. Turns off when you quit. Passwords you copy are included, so leave this off if you copy secrets.',
   });
   const list = h('ul', { class: 'ut-clip-list', 'aria-label': 'Clipboard history' });
-  const clear = h('button', { type: 'button', class: 'ut-btn', text: 'Clear history' });
+  const clear = h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Clear history' });
   const empty = h('p', { class: 'ut-muted' });
 
   function render(state) {
@@ -29,12 +29,11 @@ export function clipPanel(api, onCleanup) {
     empty.textContent = state.enabled ? 'Nothing copied yet. Copy some text and it appears here.' : 'Clipboard history is off.';
     list.replaceChildren(
       ...state.items.map((it) => {
-        const b = h('button', { type: 'button', class: 'ut-btn', text: 'Copy', 'aria-label': 'Copy: ' + firstLine(it.text) });
+        const b = h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Copy', 'aria-label': 'Copy: ' + firstLine(it.text) });
         b.addEventListener('click', async () => {
           try {
             await api.clip.copy(it.id);
-            b.textContent = 'Copied';
-            setTimeout(() => (b.textContent = 'Copy'), 1500);
+            flashCopied(b);
           } catch {
             b.textContent = 'Not copied';
           }

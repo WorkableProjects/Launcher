@@ -180,10 +180,11 @@ export async function mount(ctx) {
     const li = h('li', { class: 'group-row data-row' });
 
     const keyCount = v ? v.keys.length : 0;
-    const desc = (v ? keyCount + ' saved ' + (keyCount === 1 ? 'key' : 'keys') + ' · ' : '') + formatBytes(row.bytes);
     const text = h('div', { class: 'group-row-text' },
       h('p', { class: 'group-row-label', text: title }),
-      h('p', { class: 'group-row-desc', text: desc }));
+      h('p', { class: 'group-row-desc' },
+        v ? [h('span', { class: 'tnum', text: String(keyCount) }), ' saved ' + (keyCount === 1 ? 'key' : 'keys') + ' · '] : null,
+        h('span', { class: 'tnum', text: formatBytes(row.bytes) })));
     const extra = h('div', { class: 'data-row-extra' });
     const actions = h('div', { class: 'group-row-control data-actions' });
     li.append(h('div', { class: 'data-row-main' }, logoFor(row.repo), text), actions, extra);
@@ -304,11 +305,33 @@ export async function mount(ctx) {
     return sec;
   }
 
+  // What is saved, as metadata only: repo names, key names and when each was saved. Never a value.
+  function exportList() {
+    const apps = rows.map((row) => {
+      const v = vaultFor(row);
+      return {
+        repo: row.repo,
+        bytes: row.bytes || 0,
+        keys: v ? v.keys.map((k) => ({ key: k.key, savedAt: k.savedAt })) : [],
+      };
+    });
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), apps }, null, 2) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: 'saved-data.json' });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    bus.emit('toast', { text: 'Saved the list as saved-data.json.' });
+  }
+
   function render() {
     const kids = [h('header', { class: 'page-head' },
       h('div', {},
         h('h1', { class: 'page-title data-title', text: 'Saved data' }),
-        h('p', { class: 'page-desc', text: 'What each app keeps in the launcher: saved keys and site data.' })))];
+        h('p', { class: 'page-desc', text: 'What each app keeps in the launcher: saved keys and site data.' })),
+      rows.length > 0 && h('div', { class: 'page-actions' },
+        h('button', { type: 'button', class: 'btn btn-glass btn-sm', title: 'Download the list of what is saved. It holds names and dates, never values.', text: 'Export JSON', onclick: exportList })))];
     if (ui.notice) kids.push(h('p', { class: ui.notice.error ? 'data-error data-banner' : 'data-notice data-banner', role: ui.notice.error ? 'alert' : 'status', text: ui.notice.text }));
     if (rows.length) {
       kids.push(h('section', { class: 'section', 'aria-label': 'Apps with saved data' },

@@ -82,13 +82,43 @@ function row(label, desc, controls, labelFor) {
   const text = el('div', 'group-row-text');
   const l = el(labelFor ? 'label' : 'p', 'group-row-label', label);
   if (labelFor) l.htmlFor = labelFor;
+  const saved = el('span', 'settings-saved');
+  saved.setAttribute('role', 'status');
+  l.append(saved);
   text.append(l);
   const d = desc == null ? null : el('p', 'group-row-desc', desc);
   if (d) text.append(d);
   const ctl = el('div', 'group-row-control');
   ctl.append(...controls);
   r.append(text, ctl);
-  return { row: r, text, desc: d, ctl };
+  return { row: r, text, desc: d, ctl, saved, label: l };
+}
+
+// "Saved" next to the label of a changed control: a check and a caption that fade out after 1.5 s.
+const SAVED_MS = 1500;
+const timers = new WeakMap();
+function flashSaved(r) {
+  const mark = r.saved;
+  if (!mark.firstChild) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5');
+    svg.append(path);
+    mark.append(svg, document.createTextNode('Saved'));
+  }
+  mark.classList.add('on');
+  clearTimeout(timers.get(mark));
+  timers.set(mark, setTimeout(() => mark.classList.remove('on'), SAVED_MS));
+}
+
+// A disabled control says why, in its title.
+function setDisabled(node, off, why) {
+  node.disabled = off;
+  if (off && why) node.title = why;
+  else node.removeAttribute('title');
 }
 
 export async function mount(ctx) {
@@ -105,7 +135,7 @@ export async function mount(ctx) {
   const inner = el('div', 'settings-inner page page-narrow');
   const pageHead = el('header', 'page-head');
   const pageHeadText = el('div');
-  pageHeadText.append(el('h1', 'page-title', 'Settings'));
+  pageHeadText.append(el('h1', 'page-title', 'Settings'), el('p', 'page-desc', 'Appearance, workspace, profile and connected accounts.'));
   pageHead.append(pageHeadText);
   inner.append(pageHead);
 
@@ -116,7 +146,7 @@ export async function mount(ctx) {
     [['auto', 'Auto'], ['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['cyan', 'Cyan'], ['pink', 'Pink']],
     getTheme().mode,
     (mode) => {
-      setMode(mode).catch(() => bus.emit('toast', { text: 'Could not save the theme.' }));
+      setMode(mode).then(() => flashSaved(themeRow), () => bus.emit('toast', { text: 'Could not save the theme.' }));
       updateNote();
     },
   );
@@ -132,9 +162,12 @@ export async function mount(ctx) {
     updateNote();
   });
 
+  let iconRow = null;
+  let introRow = null;
   const iconCtl = segmented('App icon', [['auto', 'Auto'], ['mono', 'Mono']], settings.iconVariant, async (v) => {
     try {
       await updateSettings(api, { iconVariant: v });
+      flashSaved(iconRow);
     } catch {
       bus.emit('toast', { text: 'Could not save the icon setting.' });
       return;
@@ -147,23 +180,31 @@ export async function mount(ctx) {
   });
 
   const introCtl = segmented('Intro', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], settings.intro, (v) => {
-    updateSettings(api, { intro: v }).catch(() => bus.emit('toast', { text: 'Could not save the intro setting.' }));
+    updateSettings(api, { intro: v }).then(() => flashSaved(introRow), () => bus.emit('toast', { text: 'Could not save the intro setting.' }));
   });
-  const previewIntroBtn = el('button', 'btn btn-secondary btn-sm', 'Preview intro');
+  const previewIntroBtn = el('button', 'btn btn-glass btn-sm settings-preview', 'Preview intro');
   previewIntroBtn.type = 'button';
   previewIntroBtn.addEventListener('click', () => bus.emit('intro:preview', {}));
 
-  appearance.grp.append(
-    themeRow.row,
-    row('App icon', 'The Dock icon.', [iconCtl.box]).row,
-    row('Intro animation', 'Plays when the launcher opens.', [introCtl.box, previewIntroBtn]).row,
-  );
+  iconRow = row('App icon', 'The Dock icon.', [iconCtl.box]);
+  introRow = row('Intro animation', 'Plays when the launcher opens.', [introCtl.box, previewIntroBtn]);
+  appearance.grp.append(themeRow.row, iconRow.row, introRow.row);
 
   /* Workspace */
   const workspace = section('Workspace', 'set-workspace');
   const resetSidebarBtn = el('button', 'btn btn-secondary btn-sm', 'Reset sidebar layout');
   resetSidebarBtn.type = 'button';
-  resetSidebarBtn.addEventListener('click', () => bus.emit('sidebar:reset', {}));
+  resetSidebarBtn.addEventListener('click', async () => {
+    if (ctx.shell && ctx.shell.confirm) {
+      const ok = await ctx.shell.confirm({
+        title: 'Reset sidebar layout?',
+        message: 'The sidebar opens and every group expands again.',
+        confirmLabel: 'Reset layout',
+      });
+      if (!ok) return;
+    }
+    bus.emit('sidebar:reset', {});
+  });
   workspace.grp.append(row('Sidebar layout', 'Opens the sidebar and expands every group.', [resetSidebarBtn]).row);
 
   /* Profile */
@@ -184,6 +225,7 @@ export async function mount(ctx) {
       await saveProfile(api, n);
       savedName = n;
       bus.emit('profile:changed', { name: n });
+      flashSaved(nameRow);
     } catch {
       bus.emit('toast', { text: 'Could not save your name.' });
     }
@@ -201,7 +243,8 @@ export async function mount(ctx) {
       if (document.activeElement !== nameInput) nameInput.value = p.name;
     }
   });
-  profileSec.grp.append(row('Name', 'Shown in the Home greeting.', [nameInput], 'settings-name').row);
+  const nameRow = row('Name', 'Shown in the Home greeting.', [nameInput], 'settings-name');
+  profileSec.grp.append(nameRow.row);
 
   /* GitHub token */
   const github = section('GitHub', 'set-token');
@@ -222,7 +265,9 @@ export async function mount(ctx) {
   const confirmWrap = el('div', 'group-row-control');
   confirmWrap.hidden = true;
   confirmWrap.append(confirmYes, confirmNo);
-  const stateRow = row('Saved token', '', [removeBtn]);
+  const connected = el('span', 'badge badge-success', 'Connected');
+  connected.hidden = true;
+  const stateRow = row('Saved token', '', [connected, removeBtn]);
   const tokenStatus = stateRow.desc;
   tokenStatus.setAttribute('role', 'status');
   const confirmText = el('p', 'group-row-desc', 'Remove the saved GitHub token?');
@@ -233,9 +278,10 @@ export async function mount(ctx) {
 
   function disableToken() {
     vaultMissing = true;
-    tokenInput.disabled = true;
-    saveBtn.disabled = true;
-    removeBtn.disabled = true;
+    setDisabled(tokenInput, true, VAULT_LINE);
+    setDisabled(saveBtn, true, VAULT_LINE);
+    setDisabled(removeBtn, true, VAULT_LINE);
+    connected.hidden = true;
     tokenStatus.textContent = VAULT_LINE;
   }
   async function refreshToken() {
@@ -243,7 +289,8 @@ export async function mount(ctx) {
     try {
       const has = await api.secrets.has(TOKEN_NAME);
       tokenStatus.textContent = has ? 'Token saved.' : 'No token.';
-      removeBtn.disabled = !has;
+      connected.hidden = !has;
+      setDisabled(removeBtn, !has, 'No token is saved.');
     } catch (e) {
       if (isNotImplemented(e)) disableToken();
       else tokenStatus.textContent = 'Could not read the token state.';
@@ -259,6 +306,7 @@ export async function mount(ctx) {
       await api.secrets.set(TOKEN_NAME, v);
       tokenInput.value = '';
       await refreshToken();
+      flashSaved(tokenRow);
     } catch (e) {
       if (isNotImplemented(e)) disableToken();
       else tokenStatus.textContent = 'Could not save the token.';
@@ -319,7 +367,8 @@ export async function mount(ctx) {
   let checking = false;
   function applyUpdate(s) {
     updateNoteEl.textContent = updateLine(s);
-    checkBtn.disabled = checking || Boolean(s && (s.status === 'checking' || s.status === 'downloading'));
+    const busy = checking || Boolean(s && (s.status === 'checking' || s.status === 'downloading'));
+    setDisabled(checkBtn, busy, 'An update check or download is already running.');
   }
   let lastState = null;
   api.on('updates:state', (s) => {
@@ -334,7 +383,7 @@ export async function mount(ctx) {
   );
   checkBtn.addEventListener('click', async () => {
     checking = true;
-    checkBtn.disabled = true;
+    setDisabled(checkBtn, true, 'An update check or download is already running.');
     try {
       lastState = await api.updates.check();
     } catch {

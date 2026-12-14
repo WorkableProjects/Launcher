@@ -89,6 +89,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .page > :nth-child(5), .group > :nth-child(5), .list > li:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
 .page > :nth-child(n+6), .group > :nth-child(n+6), .list > li:nth-child(n+6) { animation-delay: calc(var(--stagger) * 5); }
 @keyframes rise-in { from { opacity: 0; transform: translateY(var(--rise)); } }
+[data-settled] .page > *, [data-settled] .group > .group-row, [data-settled] .page .list > li,
+[data-settled] .page-title, [data-settled] .empty-state > svg { animation: none; }
 /* Titles draw on from the left: a clip-path wipe, the one signature text move. */
 .page-title { animation: title-in var(--dur-enter) var(--ease) backwards; }
 @keyframes title-in { from { clip-path: inset(0 100% 0 0); transform: translateX(calc(var(--rise) * -1)); } to { clip-path: inset(0 0 0 0); } }

@@ -2,6 +2,7 @@
 import { touchRecent, removeRecent, togglePinned, activeRepo, normalizeUiState, recentRows, currentKey } from './logic.js';
 import { icon, appMark } from './icons.js';
 import { openToolSafe, openApp, readRepos } from './nav.js';
+import { updateLine } from '../settings/updates-line.js';
 
 const WRITE_MS = 300;
 const WORKSPACE_TOOLS = ['chat', 'notes', 'utils'];
@@ -15,6 +16,16 @@ function loadCss() {
 }
 
 const TOOL_ICON = { chat: 'chat', webhooks: 'webhooks', notes: 'notes', status: 'status', utils: 'utils' };
+
+// Real accelerators from main/menu.js, shown as keycaps in tooltips.
+const ROW_KEYS = { home: ['⇧', '⌘', 'H'], settings: ['⌘', ','] };
+const TOGGLE_KEYS = ['⇧', '⌘', 'S'];
+const TIP_DELAY_MS = 400;
+
+// "AI Chat" -> "AI chat", "Discord Webhooks" -> "Discord webhooks": sentence case for the window title.
+function sentence(text) {
+  return String(text || '').split(' ').map((w, i) => (i && !/^[A-Z]{2,}$/.test(w) ? w.toLowerCase() : w)).join(' ');
+}
 
 export async function mount(ctx) {
   const { api, slot, bus, shell } = ctx;
@@ -33,6 +44,7 @@ export async function mount(ctx) {
       scheduleWrite();
     }
     markCurrent();
+    syncTitle();
     refreshRepos();
   });
   bus.on('home:ready', () => refreshRepos());
@@ -64,7 +76,26 @@ export async function mount(ctx) {
       }
     }
     markCurrent();
+    syncTitle();
   });
+
+  // The window title follows the place: "<View> — Itz Workable", or the app's own title in an app tab.
+  function syncTitle() {
+    const repo = activeRepo(tabsState);
+    const tab = repo && tabsState.tabs.find((t) => t.id === tabsState.activeId);
+    if (tab) {
+      document.title = tab.title || repo;
+      return;
+    }
+    let name = 'Home';
+    if (viewState.view === 'settings') name = 'Settings';
+    else if (viewState.view === 'data') name = 'Saved data';
+    else if (viewState.view === 'tool') {
+      const t = shell.tools.find((x) => x.id === viewState.tool);
+      name = t ? sentence(t.title) : 'Tools';
+    }
+    document.title = name + ' — Itz Workable';
+  }
 
   loadCss();
   const root = document.createElement('nav');
@@ -72,32 +103,84 @@ export async function mount(ctx) {
   root.setAttribute('aria-label', 'Sidebar');
   slot.replaceChildren(root);
 
-  // Header with workspace identity & rail collapse button
+  // Header: the W mark and name open an About menu; the collapse button sits on the same baseline.
   const head = document.createElement('div');
   head.className = 'sb-head';
-  const brand = document.createElement('span');
-  brand.className = 'sb-brand';
-  brand.textContent = 'Itz Workable';
+  const brandBtn = document.createElement('button');
+  brandBtn.type = 'button';
+  brandBtn.className = 'sb-brand';
+  brandBtn.setAttribute('aria-haspopup', 'menu');
+  brandBtn.setAttribute('aria-expanded', 'false');
+  brandBtn.setAttribute('aria-label', 'Itz Workable, about');
+  const mark = document.createElement('img');
+  mark.className = 'sb-mark';
+  mark.alt = '';
+  mark.width = 18;
+  mark.height = 18;
+  mark.draggable = false;
+  mark.src = '/branding/Default.png'; // the same pick the intro makes (w-mark.png when supplied)
+  mark.addEventListener('error', () => mark.remove(), { once: true });
+  const brandText = document.createElement('span');
+  brandText.className = 'sb-brand-text';
+  brandText.textContent = 'Itz Workable';
+  brandBtn.append(mark, brandText);
+  let appInfo = null;
+  api.app.info().then((i) => {
+    appInfo = i;
+    if (i && i.branding && i.branding.wMark) mark.src = '/branding/w-mark.png';
+  }, () => {});
   const collapseBtn = document.createElement('button');
   collapseBtn.type = 'button';
   collapseBtn.className = 'icon-btn sb-collapse';
-  collapseBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>';
+  collapseBtn.append(icon('sidebar'));
   collapseBtn.addEventListener('click', () => {
+    hideTip();
     ui.sidebarRail = !ui.sidebarRail;
     ui.sidebarOpen = true;
     shell.setSidebar(true, { rail: ui.sidebarRail });
     syncCollapseBtn();
     scheduleWrite();
   });
-  head.append(brand, collapseBtn);
+  head.append(brandBtn, collapseBtn);
   root.append(head);
 
   function syncCollapseBtn() {
     collapseBtn.setAttribute('aria-expanded', ui.sidebarRail ? 'false' : 'true');
-    const label = ui.sidebarRail ? 'Expand sidebar' : 'Collapse sidebar';
-    collapseBtn.setAttribute('aria-label', label);
-    collapseBtn.title = label;
+    collapseBtn.setAttribute('aria-label', ui.sidebarRail ? 'Expand sidebar' : 'Collapse sidebar');
   }
+
+  brandBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); // the document click handler would close the menu we are opening
+    hideTip();
+    if (activeMenu && menuTrigger === brandBtn) {
+      closeContextMenu(true);
+      return;
+    }
+    const about = document.createElement('div');
+    about.className = 'sb-about';
+    const aboutName = document.createElement('div');
+    aboutName.className = 'sb-about-name';
+    aboutName.textContent = (appInfo && appInfo.name) || 'Itz Workable Launcher';
+    const aboutVersion = document.createElement('div');
+    aboutVersion.className = 'sb-about-version';
+    aboutVersion.textContent = appInfo && appInfo.version ? 'Version ' + appInfo.version : '';
+    about.append(aboutName, aboutVersion);
+    const items = [];
+    if (api.updates && api.updates.check) {
+      items.push({
+        label: 'Check for updates',
+        run: async () => {
+          try {
+            shell.toast({ text: updateLine(await api.updates.check()) });
+          } catch {
+            shell.toast({ text: 'Could not check for updates.' });
+          }
+        },
+      });
+    }
+    items.push({ label: 'Keyboard shortcuts', run: () => document.dispatchEvent(new CustomEvent('launcher:shortcuts')) });
+    openMenu({ trigger: brandBtn, label: 'About', header: about, items });
+  });
 
   function row(key, label, iconName, run, opts = {}) {
     const li = document.createElement('li');
@@ -105,15 +188,31 @@ export async function mount(ctx) {
     b.type = 'button';
     b.className = 'sb-row list-item';
     b.dataset.key = key;
-    b.title = label;
-    b.setAttribute('aria-label', label); // the label is hidden in rail mode
+    b.setAttribute('aria-label', label); // the label fades out in rail mode; the tooltip shows it
     const span = document.createElement('span');
     span.className = 'sb-label';
     span.textContent = label;
     b.append(opts.logo ? appMark(opts.logo, 'sb-logo') : icon(iconName), span);
     b.addEventListener('click', run);
     if (opts.onContext) b.addEventListener('contextmenu', (e) => opts.onContext(e, b));
+    armTip(b, () => (railMode() ? { label, keys: ROW_KEYS[key], side: 'right' } : null));
     li.append(b);
+    if (opts.onMore) {
+      li.classList.add('has-more');
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'icon-btn sb-more';
+      more.setAttribute('aria-label', 'More actions for ' + label);
+      more.setAttribute('aria-haspopup', 'menu');
+      more.append(icon('more'));
+      more.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hideTip();
+        if (activeMenu && menuTrigger === more) closeContextMenu(true);
+        else opts.onMore(e, more);
+      });
+      li.append(more);
+    }
     return li;
   }
 
@@ -129,11 +228,13 @@ export async function mount(ctx) {
     wrap.className = 'sb-group';
     const bar = document.createElement('div');
     bar.className = 'sb-group-bar';
+    // The whole header row is the toggle; the optional action sits beside it.
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'sb-group-toggle';
     toggle.id = 'sb-group-' + id;
     const text = document.createElement('span');
+    text.className = 'sb-group-label';
     text.textContent = title;
     const chev = document.createElement('span');
     chev.className = 'sb-chevron';
@@ -218,6 +319,7 @@ export async function mount(ctx) {
     activeMenu = null;
     const t = menuTrigger;
     menuTrigger = null;
+    if (t && t.getAttribute('aria-haspopup')) t.setAttribute('aria-expanded', 'false');
     if (restoreFocus && t && t.isConnected) t.focus();
   }
   document.addEventListener('click', () => closeContextMenu(false));
@@ -228,14 +330,56 @@ export async function mount(ctx) {
     }
   });
 
-  function showAppContextMenu(e, trigger, r, isRecent) {
-    e.preventDefault();
+  // One glass menu for the About popover, the row "…" button and the right-click menu.
+  // opts: { trigger, label, items: { label, run }[], header?: Node, x?, y?, align?: 'start' | 'end' }
+  function openMenu({ trigger, label, items, header, x, y, align = 'start' }) {
     closeContextMenu(false);
     menuTrigger = trigger;
     const menu = document.createElement('div');
-    menu.className = 'menu';
+    menu.className = 'menu sb-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', r.title);
+    menu.setAttribute('aria-label', label);
+    if (header) menu.append(header, document.createElement('hr'));
+    for (const it of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'menuitem');
+      btn.textContent = it.label;
+      btn.addEventListener('click', () => {
+        closeContextMenu(false);
+        it.run();
+      });
+      menu.append(btn);
+    }
+    menu.addEventListener('keydown', (ev) => {
+      const btns = [...menu.querySelectorAll('[role="menuitem"]')];
+      const i = btns.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown') btns[(i + 1) % btns.length].focus();
+      else if (ev.key === 'ArrowUp') btns[(i - 1 + btns.length) % btns.length].focus();
+      else if (ev.key === 'Home') btns[0].focus();
+      else if (ev.key === 'End') btns[btns.length - 1].focus();
+      else if (ev.key === 'Tab') closeContextMenu(true);
+      else return;
+      ev.preventDefault();
+    });
+    document.body.append(menu);
+    // From the keyboard (Shift+F10) the event has no pointer position: anchor to the trigger.
+    const box = trigger.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    let left = x || (align === 'end' ? box.right - w : box.left);
+    let top = y || box.bottom + 4;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - h - 8));
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    activeMenu = menu;
+    if (trigger.getAttribute('aria-haspopup')) trigger.setAttribute('aria-expanded', 'true');
+    menu.querySelector('[role="menuitem"]').focus();
+  }
+
+  function showAppContextMenu(e, trigger, r, isRecent) {
+    e.preventDefault();
     const isPinned = ui.pinnedApps.includes(r.repo);
     const items = [
       {
@@ -259,38 +403,75 @@ export async function mount(ctx) {
         },
       });
     }
-    for (const it of items) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('role', 'menuitem');
-      btn.textContent = it.label;
-      btn.addEventListener('click', () => {
-        closeContextMenu(false);
-        it.run();
-      });
-      menu.append(btn);
-    }
-    menu.addEventListener('keydown', (ev) => {
-      const btns = [...menu.querySelectorAll('[role="menuitem"]')];
-      const i = btns.indexOf(document.activeElement);
-      if (ev.key === 'ArrowDown') btns[(i + 1) % btns.length].focus();
-      else if (ev.key === 'ArrowUp') btns[(i - 1 + btns.length) % btns.length].focus();
-      else if (ev.key === 'Home') btns[0].focus();
-      else if (ev.key === 'End') btns[btns.length - 1].focus();
-      else if (ev.key === 'Tab') closeContextMenu(true);
-      else return;
-      ev.preventDefault();
-    });
-    // From the keyboard (Shift+F10) the event has no pointer position: anchor to the row.
-    const box = trigger.getBoundingClientRect();
-    const x = e.clientX || box.left + 24;
-    const y = e.clientY || box.bottom;
-    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - 200)) + 'px';
-    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - 128)) + 'px';
-    document.body.append(menu);
-    activeMenu = menu;
-    menu.querySelector('[role="menuitem"]').focus();
+    const fromPointer = e.type === 'contextmenu' && (e.clientX || e.clientY);
+    openMenu({ trigger, label: r.title, items, x: fromPointer ? e.clientX : 0, y: fromPointer ? e.clientY : 0, align: 'end' });
   }
+
+  /* ---------- Tooltip: one glass element, fixed coordinates, after a 400 ms hover ---------- */
+  const tip = document.createElement('div');
+  tip.className = 'glass sb-tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.setAttribute('aria-hidden', 'true');
+  document.body.append(tip);
+  let tipTimer = null;
+  function hideTip() {
+    clearTimeout(tipTimer);
+    tipTimer = null;
+    tip.classList.remove('is-on');
+  }
+  function showTip(target, { label, keys, side }) {
+    const text = document.createElement('span');
+    text.textContent = label;
+    tip.replaceChildren(text);
+    if (keys) {
+      const caps = document.createElement('span');
+      caps.className = 'sb-tip-keys';
+      for (const k of keys) {
+        const c = document.createElement('kbd');
+        c.className = 'kbd';
+        c.textContent = k;
+        caps.append(c);
+      }
+      tip.append(caps);
+    }
+    const r = target.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    let left;
+    let top;
+    if (side === 'right') {
+      left = r.right + 8;
+      top = r.top + (r.height - h) / 2;
+    } else {
+      left = r.left + (r.width - w) / 2;
+      top = r.bottom + 6;
+    }
+    tip.style.left = Math.max(8, Math.min(left, window.innerWidth - w - 8)) + 'px';
+    tip.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 8)) + 'px';
+    tip.classList.add('is-on');
+  }
+  // spec() returns { label, keys?, side } or null when this target needs no tooltip right now.
+  function armTip(target, spec) {
+    const arm = () => {
+      hideTip();
+      tipTimer = setTimeout(() => {
+        tipTimer = null;
+        const sp = spec();
+        if (sp && target.isConnected) showTip(target, sp);
+      }, TIP_DELAY_MS);
+    };
+    target.addEventListener('pointerenter', arm);
+    target.addEventListener('pointerleave', hideTip);
+    target.addEventListener('pointerdown', hideTip);
+    target.addEventListener('focus', () => {
+      if (target.matches(':focus-visible')) arm();
+    });
+    target.addEventListener('blur', hideTip);
+  }
+  const railMode = () => document.getElementById('shell').classList.contains('sidebar-rail');
+  armTip(collapseBtn, () => ({ label: 'Toggle sidebar', keys: TOGGLE_KEYS, side: 'below' }));
+  document.getElementById('sidebar').addEventListener('scroll', hideTip, { passive: true });
+  document.addEventListener('keydown', hideTip, true);
 
   function markCurrent() {
     const key = currentKey(viewState, activeRepo(tabsState));
@@ -337,13 +518,13 @@ export async function mount(ctx) {
   function renderQuickAccess() {
     const pinned = recentRows(ui.pinnedApps, repos, 10);
     pinnedGroup.list.replaceChildren(
-      ...pinned.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, false) })),
+      ...pinned.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, false), onMore: (e, b) => showAppContextMenu(e, b, r, false) })),
     );
     pinnedGroup.wrap.hidden = pinned.length === 0;
 
     const recent = recentRows(ui.recentApps, repos);
     recentGroup.list.replaceChildren(
-      ...recent.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, true) })),
+      ...recent.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, true), onMore: (e, b) => showAppContextMenu(e, b, r, true) })),
     );
     recentGroup.wrap.hidden = recent.length === 0;
     markCurrent();
@@ -385,7 +566,17 @@ export async function mount(ctx) {
   applyGroupStates();
   const shellEl = document.getElementById('shell');
   let lastOpen = ui.sidebarOpen;
+  // The brand folds away in rail mode: keep it out of the tab order and the accessibility tree.
+  function syncRail() {
+    const rail = shellEl.classList.contains('sidebar-rail');
+    brandBtn.tabIndex = rail ? -1 : 0;
+    brandBtn.setAttribute('aria-hidden', rail ? 'true' : 'false');
+    ui.sidebarRail = rail;
+    syncCollapseBtn();
+  }
+  syncRail();
   new MutationObserver(() => {
+    syncRail();
     const open = !shellEl.classList.contains('sidebar-closed');
     if (open === lastOpen) return;
     lastOpen = open;
@@ -395,5 +586,6 @@ export async function mount(ctx) {
 
   await refreshRepos();
   markCurrent();
+  syncTitle();
   return () => offTabs();
 }

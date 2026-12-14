@@ -36,6 +36,11 @@ export function greeting(hour) {
   return hour < 5 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 21 ? 'Good evening' : 'Good night';
 }
 
+// Home's own line: the small hours read "Working late". The intro keeps greeting().
+export function homeGreeting(hour) {
+  return hour < 5 ? 'Working late' : greeting(hour);
+}
+
 export const norm = (s) => String(s).toLowerCase().replace(/[\s_\-.]/g, '');
 
 export function relTime(iso, now = Date.now()) {
@@ -61,6 +66,70 @@ export function hostOf(u) {
   } catch {
     return '';
   }
+}
+
+/* ---------- Home tile helpers ---------- */
+
+export const LANG_COLORS = {
+  TypeScript: '#3178c6', JavaScript: '#f1e05a', HTML: '#e34c26', CSS: '#563d7c', Python: '#3572A5',
+};
+
+// The language's brand colour, or null (the badge then uses --ink-muted).
+export function langColor(lang) {
+  return Object.prototype.hasOwnProperty.call(LANG_COLORS, lang) ? LANG_COLORS[lang] : null;
+}
+
+export function filterByLanguage(items, lang) {
+  return lang ? items.filter((r) => r.language === lang) : items;
+}
+
+// Stable 0..359 hue from a name, for the monogram tint.
+export function hashHue(s) {
+  let h = 0;
+  for (const ch of String(s)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h % 360;
+}
+
+export function monogram(name) {
+  return { text: initials(name), hue: hashHue(name) };
+}
+
+const urlKey = (u) => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
+
+// status-cache.json -> Map(url key -> { ok, status, ms, checkedAt }). Unusable files give an empty map.
+export function statusMap(file) {
+  const out = new Map();
+  if (!file || !Array.isArray(file.results)) return out;
+  for (const r of file.results) {
+    if (r && typeof r.url === 'string' && typeof r.ok === 'boolean') out.set(urlKey(r.url), r);
+  }
+  return out;
+}
+
+export function statusFor(map, url) {
+  return (map && map.get(urlKey(url))) || null;
+}
+
+// "just now", "3m ago", "2h ago", "4d ago".
+export function agoShort(when, now = Date.now()) {
+  const t = typeof when === 'number' ? when : new Date(when).getTime();
+  if (Number.isNaN(t)) return '';
+  const m = Math.max(0, Math.floor((now - t) / 6e4));
+  if (m < 1) return 'just now';
+  if (m < 60) return m + 'm ago';
+  if (m < 1440) return Math.floor(m / 60) + 'h ago';
+  return Math.floor(m / 1440) + 'd ago';
+}
+
+// "Up · 142 ms · checked 3m ago" / "Down · HTTP 503 · checked 3m ago".
+export function statusTitle(entry, now = Date.now()) {
+  if (!entry) return '';
+  const parts = [entry.ok ? 'Up' : 'Down'];
+  if (entry.ok && Number.isFinite(entry.ms)) parts.push(Math.round(entry.ms) + ' ms');
+  if (!entry.ok) parts.push(entry.status ? 'HTTP ' + entry.status : 'no response');
+  const ago = agoShort(entry.checkedAt, now);
+  if (ago) parts.push('checked ' + ago);
+  return parts.join(' · ');
 }
 
 // The frontend's link choice: noLink -> unlaunched Launcher -> override -> homepage -> Pages -> repo page.

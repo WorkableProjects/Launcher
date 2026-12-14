@@ -1,5 +1,6 @@
 // Notes (S6): one scratchpad, saved to notes.json 500 ms after typing stops.
 import { isFull, countLabel, noteFile, readNote } from './logic.js';
+import { flashCopied } from '../utils/dom.js';
 
 const SAVE_MS = 500;
 
@@ -70,6 +71,7 @@ export const tool = {
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(ta.value);
+        flashCopied(copyBtn);
         shell.toast({ text: 'Notes copied to clipboard.', tone: 'success' });
       } catch {
         shell.toast({ text: 'Could not copy notes.', tone: 'danger' });

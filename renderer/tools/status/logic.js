@@ -59,6 +59,14 @@ export function chunk(list, size = CHUNK) {
   return out;
 }
 
+// Response time colour: under 300 ms success, under 1000 ms warning, else danger.
+export function latencyTone(ms) {
+  if (typeof ms !== 'number' || Number.isNaN(ms)) return null;
+  if (ms < 300) return 'success';
+  if (ms < 1000) return 'warning';
+  return 'danger';
+}
+
 // One row per app: repo-cache entry + its last result.
 export function rows(repos, results, now = Date.now()) {
   const byUrl = new Map(results.map((r) => [r.url, r]));
@@ -77,6 +85,7 @@ export function rows(repos, results, now = Date.now()) {
       logo: repo.logo || null,
       state,
       detail,
+      ms: r && r.ok && typeof r.ms === 'number' ? r.ms : null,
       checked: r ? 'Checked ' + relTime(r.checkedAt, now) : '',
       updated: repo.pushedAt ? 'Updated ' + relTime(repo.pushedAt, now) : '',
     };

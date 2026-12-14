@@ -2,19 +2,8 @@
 .ut { max-width: var(--page-max); margin: 0 auto; padding: var(--space-10) var(--space-8) var(--space-16); }
 .ut-title { font: var(--type-title); letter-spacing: -.02em; margin: 0 0 var(--space-6); }
 .ut-tabs {
-  display: inline-flex; padding: 2px; gap: 2px; flex: none;
-  background: var(--surface-raised); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
   margin-bottom: var(--space-6);
 }
-.ut-tab {
-  height: calc(var(--control-height) - 6px); padding: 0 var(--space-3);
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
-  font: var(--type-ui); cursor: pointer; white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-}
-.ut-tab:hover { color: var(--ink); }
-.ut-tab[aria-selected="true"] { background: var(--surface-active); color: var(--ink); box-shadow: var(--shadow-raise); }
-.ut-tab:focus-visible { outline-offset: -4px; }
 
 .ut-panel { display: flex; flex-direction: column; gap: var(--space-4); }
 .ut-field { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -35,15 +24,8 @@
 .ut-text:hover:not(:focus), .ut-line:hover:not(:focus) { border-color: var(--border-hover); }
 .ut-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ut-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  height: var(--control-height); padding: 0 var(--space-3);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
-  background: var(--surface-raised); color: var(--ink);
-  font: var(--type-ui); white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
+  gap: var(--space-2);
 }
-.ut-btn:hover { background: var(--surface-hover); border-color: var(--border-hover); }
-.ut-btn:active { transform: scale(.98); }
 .ut-check { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; }
 .ut-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .ut-msg { margin: 0; min-height: 22px; font-weight: 500; }

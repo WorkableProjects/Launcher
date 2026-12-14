@@ -67,7 +67,17 @@ async function show(view, opts = {}) {
 }
 
 function setView(view, tool) {
-  for (const pane of document.querySelectorAll('[data-view]')) pane.hidden = pane.dataset.view !== view;
+  for (const pane of document.querySelectorAll('[data-view]')) {
+    const show = pane.dataset.view === view;
+    // Entrance motion plays when a view appears; once settled, re-renders inside it (a status
+    // poll, a new conversation) do not replay it. shell.css keys off data-settled.
+    if (show && pane.hidden) {
+      delete pane.dataset.settled;
+      clearTimeout(pane._settle);
+      pane._settle = setTimeout(() => { pane.dataset.settled = ''; }, 900);
+    }
+    pane.hidden = !show;
+  }
   currentView = tool ? { view, tool } : { view };
   // Shell views sit under the Home tab, so app tabs step aside.
   if (api.tabs && api.tabs.activate) api.tabs.activate('home').catch(() => {});
@@ -340,6 +350,10 @@ if (!api || !C) {
     // Without an intro module nobody else would say the intro is over.
     if (!mounted.includes('intro')) bus.emit('intro:done', { skipped: true });
     reportBounds();
+    // The first view never went through show(): settle it too once its entrance has played.
+    setTimeout(() => {
+      for (const pane of document.querySelectorAll('[data-view]:not([hidden])')) pane.dataset.settled = '';
+    }, 900);
     performance.mark('launcher:shell-ready');
     performance.measure('launcher:startup', 'launcher:shell-start', 'launcher:shell-ready');
     api.app.rendererReady({ mounted, failed, ms: Math.round(performance.now() - started) });

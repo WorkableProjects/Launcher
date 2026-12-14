@@ -1,8 +1,8 @@
 // Home view (S2): greeting, search, tile grid, first-run panel. Port of the web frontend's app.js.
 import { config } from './config.js';
 import {
-  buildCache, readCache, filterRepos, greeting, relTime, initials, hostOf,
-  errorMessage, classifyError, cleanName, isNotImplemented,
+  buildCache, readCache, filterRepos, filterByLanguage, homeGreeting, relTime, monogram, hostOf, langColor,
+  statusMap, statusFor, statusTitle, errorMessage, classifyError, cleanName, isNotImplemented,
 } from './logic.js';
 import { initTheme, trackMark } from './theme.js';
 import { readProfile, saveProfile } from './storage.js';
@@ -28,28 +28,32 @@ function loadCss() {
   });
 }
 
-function svgArrow() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function icon(paths, extra) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M7 17L17 7M9 7h8v8');
-  svg.append(path);
+  for (const d of paths) {
+    const p = document.createElementNS(SVG_NS, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+  }
+  if (extra) svg.append(...extra);
   return svg;
 }
 
+const svgArrow = () => icon(['M5 12h14', 'M13 6l6 6-6 6']);
+const svgClose = () => icon(['M6 6l12 12', 'M18 6L6 18']);
+const svgPin = () => icon([
+  'M12 17v5',
+  'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
+]);
+
 function svgSearch() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const c = document.createElementNS(ns, 'circle');
+  const c = document.createElementNS(SVG_NS, 'circle');
   c.setAttribute('cx', '11'); c.setAttribute('cy', '11'); c.setAttribute('r', '7');
-  const p = document.createElementNS(ns, 'path');
-  p.setAttribute('d', 'M20 20l-4-4');
-  svg.append(c, p);
-  return svg;
+  return icon(['M20 20l-4-4'], [c]);
 }
 
 function searchIcon() {
@@ -116,13 +120,23 @@ export async function mount(ctx) {
   const hero = el('header', 'home-head');
   const title = el('h1', 'home-title', 'Your apps');
   const sub = el('p', 'home-sub');
-  const search = el('div', 'search-box home-search');
+  const searchRow = el('div', 'home-search-row');
+  const search = el('div', 'search-box glass home-search');
   const q = el('input');
   q.type = 'search'; q.placeholder = 'Search apps'; q.setAttribute('aria-label', 'Search apps');
   const kbd = el('kbd', 'kbd', '/');
   kbd.setAttribute('aria-hidden', 'true');
-  search.append(svgSearch(), q, kbd);
-  hero.append(title, sub, search);
+  const clearX = el('button', 'icon-btn');
+  clearX.type = 'button'; clearX.hidden = true;
+  clearX.setAttribute('aria-label', 'Clear search'); clearX.title = 'Clear search';
+  clearX.append(svgClose());
+  search.append(svgSearch(), q, clearX, kbd);
+  const langChip = el('button', 'badge home-chip');
+  langChip.type = 'button'; langChip.hidden = true;
+  const langChipText = el('span');
+  langChip.append(langChipText, svgClose());
+  searchRow.append(search, langChip);
+  hero.append(title, sub, searchRow);
 
   // Status: a quiet line when tiles are showing, an empty state when nothing is.
   const status = el('div', 'status');
@@ -139,14 +153,16 @@ export async function mount(ctx) {
   const pinnedSection = el('section', 'section home-section');
   pinnedSection.hidden = true;
   const pinnedHead = el('div', 'section-head');
-  pinnedHead.append(el('h2', 'section-title', 'Pinned'));
-  const pinnedGrid = el('div', 'grid');
+  const pinnedCount = el('span', 'section-count tnum');
+  pinnedHead.append(el('h2', 'section-title', 'Pinned'), pinnedCount);
+  const pinnedGrid = el('div', 'grid grid-pinned');
   pinnedSection.append(pinnedHead, pinnedGrid);
 
   const allSection = el('section', 'section home-section');
   const allHead = el('div', 'section-head');
   allHead.hidden = true;
-  allHead.append(el('h2', 'section-title', 'All apps'));
+  const allCount = el('span', 'section-count tnum');
+  allHead.append(el('h2', 'section-title', 'All apps'), allCount);
   const grid = el('div', 'grid');
   allSection.append(allHead, grid);
 
@@ -186,6 +202,8 @@ export async function mount(ctx) {
   let lastOkAt = 0;
   let fetchedAt = null;
   let pinned = [];
+  let langFilter = '';
+  let statuses = new Map();
   let lastFailed = false;
   let statusIsError = false;
   let readySent = false;
@@ -255,6 +273,54 @@ export async function mount(ctx) {
   function togglePin(r) {
     if (pinned.includes(r.name)) setPinned(pinned.filter((n) => n !== r.name));
     else setPinned([r.name, ...pinned].slice(0, MAX_PINNED));
+  }
+
+  // render() rebuilds the tiles, so a keyboard user gets focus back on the same app's tile.
+  function refocusTile(name) {
+    const t = [...launcher.querySelectorAll('.tile[data-repo]')].find((n) => n.dataset.repo === name);
+    if (t) t.focus();
+  }
+
+  /* ---------- Language filter and live status ---------- */
+  function setLang(lang) {
+    langFilter = langFilter === lang ? '' : lang;
+    render();
+  }
+
+  function clearFilters() {
+    if (!q.value && !langFilter) return false;
+    clearTimeout(searchTimer);
+    q.value = '';
+    langFilter = '';
+    render();
+    return true;
+  }
+
+  function paintDot(dot, url) {
+    const entry = statusFor(statuses, url);
+    dot.hidden = !entry;
+    dot.classList.toggle('is-up', Boolean(entry && entry.ok));
+    dot.classList.toggle('is-down', Boolean(entry && !entry.ok));
+    const text = statusTitle(entry);
+    dot.title = text;
+    if (text) dot.setAttribute('aria-label', text);
+    else dot.removeAttribute('aria-label');
+  }
+
+  function paintStatuses() {
+    for (const t of launcher.querySelectorAll('.tile[data-url]')) {
+      const dot = t.querySelector('.status-dot');
+      if (dot) paintDot(dot, t.dataset.url);
+    }
+  }
+
+  async function loadStatuses() {
+    try {
+      statuses = statusMap(await api.store.read('status-cache.json'));
+    } catch {
+      statuses = new Map();
+    }
+    paintStatuses();
   }
 
   async function copyLink(r) {
@@ -330,9 +396,11 @@ export async function mount(ctx) {
   slot.addEventListener('scroll', () => closeMenu(false), true);
   bus.on('view:shown', () => closeMenu(false));
 
-  function tileFor(r) {
-    const a = el('a', 'tile');
+  function tileFor(r, compact) {
+    const a = el('a', compact ? 'tile tile-compact' : 'tile');
     a.href = r.url;
+    a.dataset.repo = r.name;
+    a.dataset.url = r.url;
     a.setAttribute('aria-label', r.title + (r.description ? ', ' + r.description : ''));
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -341,50 +409,83 @@ export async function mount(ctx) {
     a.addEventListener('contextmenu', (e) => showMenu(e, r, a));
 
     const head = el('div', 'tile-head');
-    const icon = el('span', 'icon');
-    const showInitials = () => {
-      icon.replaceChildren();
-      icon.textContent = initials(r.title);
-      icon.classList.add('icon-text');
+    const iconEl = el('span', 'icon');
+    const showMonogram = () => {
+      const m = monogram(r.title);
+      iconEl.replaceChildren();
+      iconEl.textContent = m.text;
+      iconEl.style.setProperty('--mono-h', String(m.hue));
+      iconEl.classList.add('icon-text');
     };
     if (r.logo) {
       const img = el('img');
       img.src = r.logo; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-      img.addEventListener('error', showInitials);
-      icon.append(img);
+      img.addEventListener('error', showMonogram);
+      iconEl.append(img);
     } else {
-      showInitials();
+      showMonogram();
     }
-    head.append(icon);
+    head.append(iconEl);
     const nm = el('div', 'tile-name');
     const hostEl = el('span', 'tile-host', hostOf(r.url));
     hostEl.title = r.url;
-    nm.append(el('h3', 'tile-title', r.title), hostEl);
+    const hostRow = el('div', 'tile-hostrow');
+    const dot = el('span', 'status-dot');
+    dot.setAttribute('role', 'img');
+    if (compact) hostRow.append(dot);
+    hostRow.append(hostEl);
+    nm.append(el('h3', 'tile-title', r.title), hostRow);
     head.append(nm);
-    const extBtn = el('button', 'icon-btn tile-ext');
-    extBtn.type = 'button';
-    extBtn.setAttribute('aria-label', 'Open ' + r.title + ' in external browser');
-    extBtn.title = 'Open in external browser';
-    extBtn.append(svgArrow());
-    extBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openExternal(r.url);
-    });
-    head.append(extBtn);
     a.append(head);
 
-    a.append(el('p', 'tile-desc', r.description || 'No description yet.'));
-
-    const f = el('div', 'tile-foot');
-    const meta = el('div', 'tile-meta');
-    if (r.language) meta.append(el('span', 'badge', r.language));
-    meta.append(el('span', 'tnum', 'Updated ' + relTime(r.pushedAt)));
-    f.append(meta);
     const open = el('span', 'open', 'Open');
     open.append(svgArrow());
-    f.append(open);
-    a.append(f);
+
+    if (compact) {
+      a.append(open);
+    } else {
+      a.append(el('p', 'tile-desc', r.description || 'No description yet.'));
+      const f = el('div', 'tile-foot');
+      const meta = el('div', 'tile-meta');
+      meta.append(dot);
+      if (r.language) {
+        const badge = el('button', 'badge badge-lang', r.language);
+        badge.type = 'button';
+        badge.setAttribute('aria-pressed', String(langFilter === r.language));
+        badge.title = 'Show only ' + r.language + ' apps';
+        const col = langColor(r.language);
+        if (col) badge.style.setProperty('--lang', col);
+        badge.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setLang(r.language);
+        });
+        meta.append(badge);
+      }
+      const updated = el('span', 'tile-updated');
+      updated.append(el('span', 'tile-updated-prefix', 'Updated '), document.createTextNode(relTime(r.pushedAt)));
+      meta.append(updated);
+      f.append(meta, open);
+      a.append(f);
+    }
+    paintDot(dot, r.url);
+
+    const isPinned = pinned.includes(r.name);
+    const pin = el('button', 'icon-btn pin-btn');
+    pin.type = 'button';
+    pin.setAttribute('aria-pressed', String(isPinned));
+    const pinLabel = (isPinned ? 'Unpin ' : 'Pin ') + r.title;
+    pin.setAttribute('aria-label', pinLabel);
+    pin.title = isPinned ? 'Unpin app' : 'Pin app';
+    pin.append(svgPin());
+    pin.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const viaKeyboard = e.detail === 0;
+      togglePin(r);
+      if (viaKeyboard) refocusTile(r.name);
+    });
+    a.append(pin);
     return a;
   }
 
@@ -398,8 +499,7 @@ export async function mount(ctx) {
   const clearBtn = el('button', 'btn btn-secondary btn-sm', 'Clear search');
   clearBtn.type = 'button';
   clearBtn.addEventListener('click', () => {
-    q.value = '';
-    render();
+    clearFilters();
     q.focus();
   });
   const chatBtn = el('button', 'btn btn-ghost btn-sm', 'Open AI Chat');
@@ -413,18 +513,32 @@ export async function mount(ctx) {
 
   function render() {
     closeMenu(false);
-    const linked = filterRepos(repos, q.value);
-    const rest = filterRepos(unlinked, q.value);
+    const linked = filterByLanguage(filterRepos(repos, q.value), langFilter);
+    const rest = langFilter ? [] : filterRepos(unlinked, q.value);
     const pinnedTiles = pinned.map((n) => linked.find((r) => r.name === n)).filter(Boolean);
     const others = linked.filter((r) => !pinnedTiles.includes(r));
     lastMatched = [...pinnedTiles, ...others];
-    pinnedGrid.replaceChildren(...pinnedTiles.map(tileFor));
+    pinnedGrid.replaceChildren(...pinnedTiles.map((r) => tileFor(r, true)));
     pinnedSection.hidden = !pinnedTiles.length;
-    allHead.hidden = !pinnedTiles.length || !others.length;
+    pinnedCount.textContent = String(pinnedTiles.length);
+    allCount.textContent = String(others.length);
+    allHead.hidden = !others.length;
     allSection.hidden = !others.length && Boolean(pinnedTiles.length);
-    grid.replaceChildren(...others.map(tileFor));
+    grid.replaceChildren(...others.map((r) => tileFor(r, false)));
 
-    const hasQuery = Boolean(q.value.trim());
+    clearX.hidden = !q.value;
+    kbd.hidden = Boolean(q.value);
+    langChip.hidden = !langFilter;
+    if (langFilter) {
+      langChipText.textContent = langFilter;
+      const col = langColor(langFilter);
+      if (col) langChip.style.setProperty('--lang', col);
+      else langChip.style.removeProperty('--lang');
+      langChip.setAttribute('aria-label', 'Remove filter: ' + langFilter);
+      langChip.title = 'Remove filter';
+    }
+
+    const hasQuery = Boolean(q.value.trim()) || Boolean(langFilter);
     noResults.hidden = !(hasQuery && !linked.length && !loading);
     if (!linked.length && !loading) {
       setStatus(hasQuery ? '' : 'No launchable apps yet.');
@@ -456,7 +570,7 @@ export async function mount(ctx) {
 
   function renderSub(shown) {
     const total = repos.length;
-    const count = q.value.trim() && shown !== total
+    const count = (q.value.trim() || langFilter) && shown !== total
       ? shown + ' of ' + total + ' apps'
       : total + (total === 1 ? ' app' : ' apps');
     const when = fetchedAt ? relTime(fetchedAt) : '';
@@ -464,7 +578,7 @@ export async function mount(ctx) {
   }
 
   function updateGreeting() {
-    title.textContent = greeting(new Date().getHours()) + (name ? ', ' + name : '');
+    title.textContent = homeGreeting(new Date().getHours()) + (name ? ', ' + name : '');
   }
 
   /* ---------- Loading repos ---------- */
@@ -564,11 +678,16 @@ export async function mount(ctx) {
   });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      clearTimeout(searchTimer);
-      q.value = '';
-      render();
-      q.blur();
       e.stopPropagation();
+      // First Esc clears what is typed (and the language filter); the next one leaves the field.
+      if (clearFilters()) e.preventDefault();
+      else q.blur();
+    } else if (e.key === 'ArrowDown') {
+      const first = launcher.querySelector('.tile:not(.skel)');
+      if (first) {
+        e.preventDefault();
+        first.focus();
+      }
     } else if (e.key === 'Enter') {
       clearTimeout(searchTimer);
       render();
@@ -579,6 +698,57 @@ export async function mount(ctx) {
       }
     }
   });
+  clearX.addEventListener('click', () => {
+    clearTimeout(searchTimer);
+    q.value = '';
+    render();
+    q.focus();
+  });
+  langChip.addEventListener('click', () => {
+    langFilter = '';
+    render();
+    q.focus();
+  });
+
+  // Arrow keys walk the tiles; Enter opens (a tile is a link); Esc clears the filters.
+  function moveFocus(from, key) {
+    const tiles = [...launcher.querySelectorAll('.tile:not(.skel)')];
+    const i = tiles.indexOf(from);
+    if (i < 0) return;
+    let next = null;
+    if (key === 'ArrowRight') next = tiles[i + 1];
+    else if (key === 'ArrowLeft') next = i === 0 ? q : tiles[i - 1];
+    else {
+      const down = key === 'ArrowDown';
+      const fr = from.getBoundingClientRect();
+      const cx = fr.left + fr.width / 2;
+      let bestScore = Infinity;
+      for (const t of tiles) {
+        const r = t.getBoundingClientRect();
+        const dy = (r.top + r.height / 2) - (fr.top + fr.height / 2);
+        if (down ? dy <= fr.height / 2 : dy >= -fr.height / 2) continue;
+        const score = Math.abs(dy) + Math.abs(r.left + r.width / 2 - cx) * 2;
+        if (score < bestScore) { bestScore = score; next = t; }
+      }
+      if (!next && !down) next = q;
+    }
+    if (next) {
+      next.focus();
+      if (next !== q) next.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  launcher.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.key === 'Escape') {
+      if (e.target !== q && clearFilters()) e.stopPropagation();
+      return;
+    }
+    if (!e.target.classList || !e.target.classList.contains('tile')) return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      moveFocus(e.target, e.key);
+    }
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
     if (slot.hidden || launcher.hidden) return;
@@ -586,6 +756,7 @@ export async function mount(ctx) {
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable)) return;
     e.preventDefault();
     q.focus();
+    q.select();
   });
 
   form.addEventListener('submit', async (e) => {
@@ -637,6 +808,7 @@ export async function mount(ctx) {
   bus.on('view:shown', (v) => {
     if (v.view !== 'home' || launcher.hidden) return;
     updateGreeting();
+    loadStatuses();
     if (lastFailed || Date.now() - lastOkAt > STALE_MS) load();
   });
   window.addEventListener('online', () => {
@@ -646,12 +818,14 @@ export async function mount(ctx) {
   window.addEventListener('offline', () => setOffline(true));
 
   /* ---------- Start ---------- */
-  const [, profile, cacheFile, uiFile] = await Promise.all([
+  const [, profile, cacheFile, uiFile, statusFile] = await Promise.all([
     Promise.all([initTheme(ctx), loadCss()]),
     readProfile(api),
     api.store.read('repo-cache.json').catch(() => null),
     api.store.read('ui-state.json').catch(() => null),
+    api.store.read('status-cache.json').catch(() => null),
   ]);
+  statuses = statusMap(statusFile);
   name = profile.name;
   if (uiFile && Array.isArray(uiFile.pinnedApps)) pinned = uiFile.pinnedApps.filter((n) => typeof n === 'string').slice(0, MAX_PINNED);
   const cache = readCache(cacheFile);

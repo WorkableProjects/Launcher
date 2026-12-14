@@ -1,17 +1,20 @@
-/* Command palette and shortcuts sheet (S6, v0.0.3). A floating panel; tokens only. */
+/* Command palette and shortcuts sheet (S6, v0.0.3). A liquid-glass panel (.glass from shell.css) over a
+   blurred scrim; one glass highlight glides between rows. Tokens only. */
 .pal-scrim {
   position: fixed; inset: 0; z-index: 40;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   background: rgba(0, 0, 0, .4);
   animation: pal-fade var(--dur-hover) var(--ease) both;
 }
 .pal-dialog {
-  position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
-  width: min(560px, calc(100vw - var(--space-6) * 2));
+  position: absolute; top: 18vh; left: 0; right: 0; margin-inline: auto;
+  width: min(580px, calc(100vw - var(--space-6) * 2));
   max-height: 60vh; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--surface-panel); color: var(--ink);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-pop);
-  animation: pal-in var(--dur-hover) var(--ease) both;
+  color: var(--ink);
+  border-radius: var(--radius-xl-panel);
+  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-pop), 0 48px 96px -24px rgba(0, 0, 0, .55);
+  transform-origin: top center;
+  animation: pal-in var(--dur-fast) var(--ease) both;
 }
 .pal-head {
   flex: none; display: flex; align-items: center; gap: var(--space-3);
@@ -20,37 +23,56 @@
 }
 .pal-head svg { width: 16px; height: 16px; flex: none; }
 .pal-input {
-  flex: 1; min-width: 0; height: 52px; padding: 0;
+  flex: 1; min-width: 0; height: 54px; padding: 0;
   border: 0; outline: none; background: transparent; color: var(--ink);
   font: var(--type-body); font-size: 15px;
 }
 .pal-input::placeholder { color: var(--ink-disabled); }
-.pal-list { list-style: none; margin: 0; padding: var(--space-2); overflow-y: auto; }
-.pal-group { padding: var(--space-3) var(--space-2) var(--space-1); font: var(--type-caption); color: var(--ink-muted); }
-.pal-group:first-child { padding-top: var(--space-1); }
+
+.pal-list { position: relative; list-style: none; margin: 0; padding: var(--space-2); overflow-y: auto; }
+.pal-group { padding: var(--space-3) var(--space-3) var(--space-1); font: var(--type-caption); color: var(--ink-muted); }
+.pal-group:first-of-type { padding-top: var(--space-2); }
+
+/* The selection: one glass shape, moved with transform. Rows themselves stay transparent. */
+.pal-hilite {
+  position: absolute; top: 0; left: var(--space-2); right: var(--space-2); z-index: 0;
+  border-radius: var(--radius-md); pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-selected);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 1px var(--glass-rim);
+  transition: transform var(--dur-fast) var(--ease), height var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.pal-hilite.no-anim { transition: none; }
+
 .pal-option {
+  position: relative; z-index: 1;
   display: flex; align-items: center; gap: var(--space-3);
-  min-height: 36px; padding: 0 var(--space-2); border-radius: var(--radius-md);
+  height: 38px; margin: 0; padding: 0 var(--space-2); border-radius: var(--radius-md);
   cursor: pointer; font: var(--type-ui); color: var(--ink-secondary);
 }
-.pal-option[aria-selected="true"] { background: var(--surface-selected); color: var(--ink); }
+.pal-option[aria-selected="true"] { color: var(--ink); }
 .pal-icon { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--ink-muted); }
-.pal-option[aria-selected="true"] .pal-icon { color: var(--accent); }
-.pal-icon svg, .pal-icon img { width: 16px; height: 16px; }
+.pal-option[aria-selected="true"] .pal-icon { color: var(--ink); }
+.pal-icon svg, .pal-icon img { display: block; width: 16px; height: 16px; }
 .pal-icon img { object-fit: contain; border-radius: var(--radius-sm); }
 .pal-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-hit { font-weight: 600; color: var(--ink); }
+.pal-host { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--type-caption); color: var(--ink-muted); }
 .pal-hint { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); font: var(--type-caption); color: var(--ink-muted); }
 .pal-hint-text { opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
 .pal-option[aria-selected="true"] .pal-hint-text { opacity: 1; }
-.pal-empty { margin: 0; padding: var(--space-4) var(--space-2); font: var(--type-small); color: var(--ink-muted); }
+.pal-enter { display: none; }
+.pal-option[aria-selected="true"] .pal-enter { display: inline-grid; }
+.pal-empty { margin: 0; padding: var(--space-4) var(--space-3); font: var(--type-small); color: var(--ink-muted); }
+
 .pal-foot {
   flex: none; display: flex; align-items: center; gap: var(--space-4);
   padding: var(--space-2) var(--space-4); border-top: var(--border-hair) solid var(--hair);
+  background: color-mix(in srgb, var(--surface-chrome) 72%, transparent);
   font: var(--type-caption); color: var(--ink-muted);
 }
 .pal-foot-item { display: inline-flex; align-items: center; gap: var(--space-1); }
 @keyframes pal-fade { from { opacity: 0; } }
-@keyframes pal-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+@keyframes pal-in { from { opacity: 0; transform: scale(.97); } }
 
 /* Keyboard shortcuts sheet: the shared .modal, wider, in two columns. */
 .ks-modal { width: min(640px, 100%); gap: var(--space-4); }

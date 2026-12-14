@@ -7,7 +7,10 @@ const DRAG_THRESHOLD = 4;
 
 export function createStrip({ slot, api, onHome, onNew }) {
   const list = el('div', { class: 'ts-list', role: 'tablist', 'aria-label': 'Open apps' });
+  const homeIcon = el('span', { class: 'ts-mark ts-home-icon', 'aria-hidden': 'true' });
+  homeIcon.append(icon('home'));
   const homeTab = el('div', { class: 'ts-tab ts-home', role: 'tab', 'data-id': 'home', 'aria-label': 'Home' }, [
+    homeIcon,
     el('span', { class: 'ts-title', text: 'Home' }),
   ]);
   list.append(homeTab);
@@ -38,6 +41,7 @@ export function createStrip({ slot, api, onHome, onNew }) {
   const nodes = new Map(); // id -> element
   let dragging = false;
   let suppressClick = false;
+  let shownActive = 'home'; // the tab last scrolled into view
 
   const activeTab = () => snap.tabs.find((t) => t.id === snap.activeId) || null;
   function act(name) {
@@ -143,6 +147,12 @@ export function createStrip({ slot, api, onHome, onNew }) {
       }
     }
     renderToolbar();
+    // Tabs shrink first, then the list scrolls: keep the active one in view when it changes.
+    if (active !== shownActive) {
+      shownActive = active;
+      const cur = active === 'home' ? homeTab : nodes.get(active);
+      if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   function renderToolbar() {

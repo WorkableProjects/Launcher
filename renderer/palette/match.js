@@ -58,6 +58,61 @@ export function scoreItem(query, item) {
   return best;
 }
 
+// Which characters of `text` the query matched, for highlighting. Same order of preference as
+// score(): a prefix or word-start run, then any contiguous run, then the best subsequence (each
+// query character takes the next boundary hit if there is one, else the next occurrence).
+// Returns { score, indices } or null when the text does not match.
+export function fuzzy(query, text) {
+  const q = String(query || '').trim().toLowerCase();
+  const raw = String(text || '');
+  const t = raw.toLowerCase();
+  if (!q) return { score: 0, indices: [] };
+  const s = score(q, raw);
+  if (s < 0) return null;
+  const run = (at) => Array.from({ length: q.length }, (_, k) => at + k);
+  if (t.startsWith(q)) return { score: s, indices: run(0) };
+  let from = 0;
+  for (;;) {
+    const i = t.indexOf(q, from);
+    if (i < 0) break;
+    if (isBoundary(t, i)) return { score: s, indices: run(i) };
+    from = i + 1;
+  }
+  const sub = t.indexOf(q);
+  if (sub >= 0) return { score: s, indices: run(sub) };
+  const indices = [];
+  let ti = 0;
+  for (const ch of q) {
+    if (ch === ' ') continue;
+    let at = t.indexOf(ch, ti);
+    // Prefer a word start when one is close ahead; it reads better than a mid-word letter.
+    for (let k = at; k >= 0 && k < t.length && k - at < 6; k++) {
+      if (t[k] === ch && isBoundary(t, k)) {
+        at = k;
+        break;
+      }
+    }
+    if (at < 0) return null;
+    indices.push(at);
+    ti = at + 1;
+  }
+  return { score: s, indices };
+}
+
+// Splits text into [{ text, hit }] runs for the given matched indices. Pure, for rendering.
+export function segments(text, indices) {
+  const str = String(text || '');
+  const hits = new Set(indices || []);
+  const out = [];
+  for (let i = 0; i < str.length; i++) {
+    const hit = hits.has(i);
+    const last = out[out.length - 1];
+    if (last && last.hit === hit) last.text += str[i];
+    else out.push({ text: str[i], hit });
+  }
+  return out;
+}
+
 export const GROUPS = ['Apps', 'Tools', 'Go to', 'Actions'];
 
 // items: { id, label, group, words? }[]. Returns the matching items, grouped in GROUPS order,

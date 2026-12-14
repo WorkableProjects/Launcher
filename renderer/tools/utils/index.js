@@ -30,7 +30,7 @@ export const tool = {
       ['clipboard', 'Clipboard', () => clipPanel(api, (fn) => cleanups.push(fn))],
     ];
     const built = new Map();
-    const tablist = h('div', { class: 'ut-tabs', role: 'tablist', 'aria-label': 'Utilities' });
+    const tablist = h('div', { class: 'seg ut-tabs', role: 'tablist', 'aria-label': 'Utilities' });
     const body = h('div', { class: 'ut-body' });
     const buttons = [];
 

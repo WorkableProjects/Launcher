@@ -34,9 +34,9 @@ export function jsonPanel() {
     h(
       'div',
       { class: 'ut-actions' },
-      h('button', { type: 'button', class: 'ut-btn', text: 'Format', onclick: () => run(formatJson) }),
-      h('button', { type: 'button', class: 'ut-btn', text: 'Minify', onclick: () => run(minifyJson) }),
-      h('button', { type: 'button', class: 'ut-btn', text: 'Validate', onclick: () => run(validateJson) }),
+      h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Format', onclick: () => run(formatJson) }),
+      h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Minify', onclick: () => run(minifyJson) }),
+      h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Validate', onclick: () => run(validateJson) }),
     ),
     msg,
     output,
@@ -70,8 +70,8 @@ export function base64Panel() {
     h(
       'div',
       { class: 'ut-actions' },
-      h('button', { type: 'button', class: 'ut-btn', text: 'Encode', onclick: () => run('encode') }),
-      h('button', { type: 'button', class: 'ut-btn', text: 'Decode', onclick: () => run('decode') }),
+      h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Encode', onclick: () => run('encode') }),
+      h('button', { type: 'button', class: 'btn btn-glass ut-btn', text: 'Decode', onclick: () => run('decode') }),
       h('label', { class: 'ut-check', for: 'ut-urlsafe' }, urlSafe, 'URL-safe'),
     ),
     msg,
@@ -140,7 +140,7 @@ export function colourPanel() {
     actions.append(
       h('button', {
         type: 'button',
-        class: 'ut-btn',
+        class: 'btn btn-glass ut-btn',
         text: 'Pick from screen',
         onclick: async () => {
           try {

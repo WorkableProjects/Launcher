@@ -14,6 +14,7 @@ export function el(tag, props = {}, children = []) {
 }
 
 const ICONS = {
+  home: ['M4 11 12 4l8 7', 'M6 10v10h12V10'],
   back: ['M15 5l-7 7 7 7'],
   forward: ['M9 5l7 7-7 7'],
   reload: ['M20 12a8 8 0 1 1-2.6-5.9', 'M20 4v5h-5'],

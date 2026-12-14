@@ -34,7 +34,7 @@ export function createPicker({ api, shell, onOpen, onCancel }) {
       'aria-autocomplete': 'list',
     });
     const list = el('ul', { class: 'pk-list', id: 'pk-list', role: 'listbox', 'aria-label': 'Apps' });
-    const dialog = el('div', { class: 'pk-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Open app' }, [
+    const dialog = el('div', { class: 'pk-dialog glass', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Open app' }, [
       el('h2', { class: 'pk-heading', text: 'Open app' }),
     ]);
     overlay = el('div', { class: 'pk-overlay' }, [dialog]);

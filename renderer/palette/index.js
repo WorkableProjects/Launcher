@@ -1,7 +1,8 @@
 // Command palette (S6): Cmd+K opens it, over a scrim, in #palette.
-import { rank, GROUPS } from './match.js';
+import { rank, fuzzy, segments, GROUPS } from './match.js';
 import { openToolSafe, openApp, readRepos } from '../sidebar/nav.js';
 import { icon, appMark } from '../sidebar/icons.js';
+import { getTheme, setMode } from '../home/theme.js';
 
 const TOOL_ICON = { chat: 'chat', webhooks: 'webhooks', notes: 'notes', status: 'status', utils: 'utils' };
 
@@ -67,6 +68,11 @@ export function mount(ctx) {
     if (!open) openPalette();
   });
   loadCss();
+  // The sidebar's About menu asks for the sheet through a DOM event (the bus is for contract events).
+  document.addEventListener('launcher:shortcuts', () => {
+    if (open) close(true);
+    openSheet();
+  });
 
   // "?" opens the shortcuts sheet when no tab is showing and focus is not in a field.
   api.on('tabs:changed', (snap) => {
@@ -163,11 +169,47 @@ export function mount(ctx) {
     closeBtn.focus();
   }
 
+  function hostOf(url) {
+    try {
+      return new URL(url).host.replace(/^www\./, '');
+    } catch {
+      return '';
+    }
+  }
+
+  // Settings changes theme through home/theme.js (one state for Home and Settings). If that module
+  // is not ready, write the setting the same way Settings does and apply the attribute directly.
+  async function switchTheme(mode) {
+    try {
+      await setMode(mode);
+    } catch {
+      document.documentElement.dataset.theme = mode;
+      const file = await api.store.read('settings.json').catch(() => null);
+      await api.store.write('settings.json', { ...(file && typeof file === 'object' ? file : {}), themeMode: mode });
+    }
+  }
+
+  async function copyCurrentUrl({ prevTab }) {
+    const snap = await api.tabs.list().catch(() => null);
+    const id = prevTab || (snap && snap.activeId);
+    const tab = snap && Array.isArray(snap.tabs) ? snap.tabs.find((t) => t.id === id) : null;
+    if (!tab || !tab.url) {
+      shell.toast({ text: 'Open an app tab to copy its URL.' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(tab.url);
+      shell.toast({ text: 'Copied the URL of ' + (tab.title || tab.host || 'this tab') + '.' });
+    } catch {
+      shell.toast({ text: 'Could not copy the URL.' });
+    }
+  }
+
   async function buildItems() {
     const repos = await readRepos(api);
     const items = [];
     for (const r of repos) {
-      items.push({ id: 'app:' + r.name, label: r.title || r.name, words: [r.name, r.url || ''], group: 'Apps', hint: 'Open app', logo: r.logo, icon: 'app', run: () => openApp(api, shell, r) });
+      items.push({ id: 'app:' + r.name, label: r.title || r.name, words: [r.name, r.url || ''], group: 'Apps', hint: 'Open app', host: hostOf(r.url), logo: r.logo, icon: 'app', run: () => openApp(api, shell, r) });
     }
     for (const t of shell.tools) {
       items.push({ id: 'tool:' + t.id, label: t.title, group: 'Tools', hint: 'Open tool', icon: TOOL_ICON[t.id] || 'app', run: () => openToolSafe(shell, t.id) });
@@ -203,11 +245,40 @@ export function mount(ctx) {
     });
     items.push({
       id: 'act:status',
-      label: 'Check App Status',
-      words: ['ping', 'health'],
+      label: 'Ping all apps',
+      words: ['check app status', 'health', 'status', 'uptime'],
       group: 'Actions',
       icon: 'status',
       run: () => openToolSafe(shell, 'status'),
+    });
+    const dark = getTheme().theme === 'dark';
+    items.push({
+      id: 'act:theme',
+      label: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      words: ['theme', 'appearance', 'dark', 'light', 'mode'],
+      group: 'Actions',
+      icon: 'theme',
+      keepTab: true,
+      run: () => switchTheme(dark ? 'light' : 'dark'),
+    });
+    items.push({
+      id: 'act:sidebar-reset',
+      label: 'Reset sidebar layout',
+      words: ['sidebar', 'groups', 'rail', 'default'],
+      group: 'Actions',
+      icon: 'sidebar',
+      keepTab: true,
+      run: () => bus.emit('sidebar:reset', {}),
+    });
+    items.push({
+      id: 'act:copy-url',
+      label: 'Copy current URL',
+      words: ['link', 'address', 'clipboard'],
+      group: 'Actions',
+      icon: 'link',
+      keepTab: true,
+      early: true, // the clipboard needs this page focused, so it runs before the palette closes
+      run: (c) => copyCurrentUrl(c),
     });
     return items;
   }
@@ -220,7 +291,7 @@ export function mount(ctx) {
     const scrim = document.createElement('div');
     scrim.className = 'pal-scrim';
     const dialog = document.createElement('div');
-    dialog.className = 'pal-dialog';
+    dialog.className = 'pal-dialog glass';
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-label', 'Command palette');
@@ -243,6 +314,10 @@ export function mount(ctx) {
     list.id = 'pal-list';
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', 'Results');
+    // One glass highlight glides between rows (placed in syncActive) instead of rows swapping fills.
+    const hilite = document.createElement('div');
+    hilite.className = 'pal-hilite no-anim';
+    hilite.setAttribute('aria-hidden', 'true');
     const foot = document.createElement('div');
     foot.className = 'pal-foot';
     foot.setAttribute('aria-hidden', 'true');
@@ -255,7 +330,7 @@ export function mount(ctx) {
     dialog.append(head, list, foot);
     scrim.append(dialog);
     slot.replaceChildren(scrim);
-    Object.assign(s, { scrim, input, list });
+    Object.assign(s, { scrim, input, list, hilite });
 
     // Native tab views cover the page: step back to Home and remember the tab.
     s.tabReady = (async () => {
@@ -285,6 +360,7 @@ export function mount(ctx) {
     });
 
     input.focus();
+    input.select();
     s.items = await buildItems();
     if (state === s) render(false);
   }
@@ -324,8 +400,24 @@ export function mount(ctx) {
       lead.append(item.logo ? appMark(item.logo, 'pal-logo') : icon(item.icon || 'app'));
       const label = document.createElement('span');
       label.className = 'pal-label';
-      label.textContent = item.label;
+      const m = s.input.value.trim() ? fuzzy(s.input.value, item.label) : null;
+      if (m && m.indices.length) {
+        for (const seg of segments(item.label, m.indices)) {
+          if (seg.hit) {
+            const b = document.createElement('b');
+            b.className = 'pal-hit';
+            b.textContent = seg.text;
+            label.append(b);
+          } else label.append(seg.text);
+        }
+      } else label.textContent = item.label;
       li.append(lead, label);
+      if (item.host) {
+        const host = document.createElement('span');
+        host.className = 'pal-host';
+        host.textContent = item.host;
+        li.append(host);
+      }
       if (item.keys) {
         const hint = document.createElement('span');
         hint.className = 'pal-hint';
@@ -337,13 +429,17 @@ export function mount(ctx) {
         hint.textContent = item.hint;
         li.append(hint);
       }
+      const enter = kbd('↵');
+      enter.classList.add('pal-enter');
+      li.append(enter);
       nodes.push(li);
     });
-    s.list.replaceChildren(...nodes);
-    syncActive();
+    s.list.replaceChildren(s.hilite, ...nodes);
+    // A new list of rows: the highlight jumps to its place, it only glides on arrow keys and hover.
+    syncActive(false);
   }
 
-  function syncActive() {
+  function syncActive(animate = true) {
     const s = state;
     for (const li of s.list.querySelectorAll('[role="option"]')) {
       li.setAttribute('aria-selected', Number(li.dataset.i) === s.index ? 'true' : 'false');
@@ -352,9 +448,21 @@ export function mount(ctx) {
       s.input.setAttribute('aria-activedescendant', 'pal-opt-' + s.index);
       const el = s.list.querySelector('#pal-opt-' + s.index);
       if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+      placeHilite(el, animate);
     } else {
       s.input.removeAttribute('aria-activedescendant');
+      s.hilite.style.opacity = '0';
     }
+  }
+
+  function placeHilite(el, animate) {
+    const h = state.hilite;
+    if (!el) return;
+    if (!animate) h.classList.add('no-anim');
+    h.style.height = el.offsetHeight + 'px';
+    h.style.transform = 'translateY(' + el.offsetTop + 'px)';
+    h.style.opacity = '1';
+    if (!animate) requestAnimationFrame(() => h.classList.remove('no-anim'));
   }
 
   function select(i) {
@@ -386,9 +494,15 @@ export function mount(ctx) {
     s.chosen = true;
     // An action that stays on the same screen goes back to the tab the user was on.
     const restore = item.keepTab;
-    await close(restore ? false : true);
     try {
-      await item.run();
+      if (item.early) {
+        await s.tabReady;
+        await item.run({ prevTab: s.prevTab });
+        await close(false);
+        return;
+      }
+      await close(restore ? false : true);
+      await item.run({ prevTab: s.prevTab });
     } catch (e) {
       shell.toast({ text: String((e && e.message) || e).replace(/^\[[A-Z_]+\]\s*/, '') });
     }

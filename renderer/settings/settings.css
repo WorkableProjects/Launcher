@@ -1,13 +1,38 @@
-/* Settings view (S2). Scoped under #settings. Layout only: .seg, .btn, .input, .group and .section
-   come from renderer/shell/shell.css. Tokens only. */
+/* Settings view (S2). Scoped under #settings. Layout only: .seg, .btn, .input, .badge, .group and
+   .section come from renderer/shell/shell.css. Tokens only. */
 #settings.settings-pending { opacity: 0; }
 #settings { transition: opacity var(--dur-enter) var(--ease); }
 
-#settings .group-row-control .input { width: 240px; max-width: 100%; }
+/* Page head: title, subtitle, hairline under it. Sections sit 32px below the line (or the previous
+   section) with a 12px gap to their group. */
+#settings .page-head { margin: 0; padding-bottom: var(--space-5); border-bottom: var(--border-hair) solid var(--hair); }
+#settings .section { margin: var(--space-8) 0 0; }
+#settings .section-head { margin: 0 0 var(--space-3); }
+
+/* Rows: 20px above and below, hairline dividers from .group-row + .group-row. */
+#settings .group-row { padding-block: var(--space-5); }
 #settings .group-row-desc:empty { display: none; }
 
-/* Rows with a wide control (six-way theme control, token field) stack the control under the label. */
+/* One rail for the right-hand controls: inputs are 256px, everything else sits on the right edge. */
+#settings .group-row-control { justify-content: flex-end; }
+#settings .group-row-control .input { width: 256px; max-width: 100%; }
+
+/* Rows with a wide control (theme, intro, token field) let it drop under the label when the row is
+   narrow; on a wide row it sits on the right edge. */
 #settings .settings-row-wide { flex-wrap: wrap; }
-#settings .settings-row-wide .group-row-text { flex-basis: 100%; }
-#settings .settings-row-wide .group-row-control { flex-basis: 100%; }
-#settings .settings-row-wide .group-row-control .input { width: auto; flex: 1; max-width: 320px; }
+#settings .settings-row-wide .group-row-text { flex: 1 1 200px; }
+#settings .settings-row-wide .group-row-control { margin-left: auto; }
+/* The preview button sits 8px from the intro control (the row's gap). */
+#settings .settings-preview { flex: none; }
+
+/* "Saved" beside a changed control's label: a check and a caption that fade out. */
+#settings .settings-saved {
+  display: inline-flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); vertical-align: baseline;
+  font: var(--type-caption); color: var(--status-success);
+  opacity: 0; transition: opacity var(--dur-hover) var(--ease);
+}
+#settings .settings-saved.on { opacity: 1; }
+#settings .settings-saved svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Disabled controls look it and say why (title). */
+#settings :is(.btn, .input, .select):disabled { opacity: .45; cursor: not-allowed; }

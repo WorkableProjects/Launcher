@@ -151,3 +151,50 @@ test('error messages and profile', async () => {
   assert.deepEqual(p, { v: 1, name: 'Al', createdAt: '2020-01-01T00:00:00.000Z' });
   assert.ok(isNotImplemented(new Error('[NOT_IMPLEMENTED] x')));
 });
+
+test('home greeting: small hours read "Working late", the rest follow greeting()', async () => {
+  const { homeGreeting, greeting } = await load('logic.js');
+  for (const h of [0, 2, 4]) assert.equal(homeGreeting(h), 'Working late');
+  for (const h of [5, 11, 12, 16, 17, 20, 21, 23]) assert.equal(homeGreeting(h), greeting(h));
+  assert.equal(greeting(2), 'Good night'); // the intro still says this
+});
+
+test('language colours, filter and monogram', async () => {
+  const { langColor, filterByLanguage, monogram, hashHue } = await load('logic.js');
+  assert.equal(langColor('TypeScript'), '#3178c6');
+  assert.equal(langColor('Python'), '#3572A5');
+  assert.equal(langColor('Rust'), null);
+  assert.equal(langColor('toString'), null);
+  const items = [{ language: 'CSS' }, { language: 'HTML' }, { language: '' }];
+  assert.equal(filterByLanguage(items, 'CSS').length, 1);
+  assert.equal(filterByLanguage(items, '').length, 3);
+  const m = monogram('ChemistryWorks');
+  assert.equal(m.text, 'CW');
+  assert.equal(m.hue, hashHue('ChemistryWorks'));
+  assert.ok(m.hue >= 0 && m.hue < 360);
+  assert.equal(hashHue('abc'), hashHue('abc'));
+  assert.notEqual(hashHue('abc'), hashHue('abd'));
+});
+
+test('status cache lookup and tooltip text', async () => {
+  const { statusMap, statusFor, statusTitle, agoShort } = await load('logic.js');
+  const now = Date.parse('2026-03-01T12:00:00Z');
+  const file = { v: 1, results: [
+    { url: 'https://a.test/x/', ok: true, status: 200, ms: 141.6, checkedAt: '2026-03-01T11:57:00Z' },
+    { url: 'https://b.test/', ok: false, status: 503, ms: 90, checkedAt: '2026-03-01T09:00:00Z' },
+    { url: 'https://c.test/', ok: false, status: 0, ms: 0, checkedAt: '2026-02-26T12:00:00Z' },
+    { nope: 1 },
+  ] };
+  const map = statusMap(file);
+  assert.equal(map.size, 3);
+  assert.equal(statusMap(null).size, 0);
+  assert.equal(statusMap({ results: 'x' }).size, 0);
+  assert.equal(statusFor(map, 'https://a.test/x').ok, true);
+  assert.equal(statusFor(map, 'https://zzz.test/'), null);
+  assert.equal(statusTitle(statusFor(map, 'https://a.test/x/'), now), 'Up · 142 ms · checked 3m ago');
+  assert.equal(statusTitle(statusFor(map, 'https://b.test/'), now), 'Down · HTTP 503 · checked 3h ago');
+  assert.equal(statusTitle(statusFor(map, 'https://c.test/'), now), 'Down · no response · checked 3d ago');
+  assert.equal(statusTitle(null, now), '');
+  assert.equal(agoShort('2026-03-01T11:59:50Z', now), 'just now');
+  assert.equal(agoShort('garbage', now), '');
+});

@@ -162,6 +162,8 @@ test('status renderer logic: staleness, merge, rows', async () => {
   assert.deepEqual(rs.map((r) => [r.state, r.detail]), [['up', '120 ms'], ['down', 'No response'], ['unknown', 'Not checked yet']]);
   assert.equal(rs[0].updated, 'Updated 3 days ago');
   assert.equal(rs[0].host, 'a.example');
+  assert.deepEqual(rs.map((r) => r.ms), [120, null, null]);
+  assert.deepEqual([299, 300, 999, 1000, null].map(L.latencyTone), ['success', 'warning', 'warning', 'danger', null]);
 });
 
 /* ---------- notes ---------- */

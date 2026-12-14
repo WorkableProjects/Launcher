@@ -2,13 +2,14 @@
 name: Itz Workable Launcher
 description: Every WorkableProjects app in one calm macOS window.
 colors:
-  ink-dark: "#ffffff"
-  surface-dark: "#09090b"
-  panel-dark: "#111216"
-  raised-dark: "#181920"
-  hover-dark: "#22242e"
-  active-dark: "#2a2d3a"
-  muted-dark: "#b3b3bc"
+  ink-dark: "#f4f4f5"
+  chrome-dark: "#08090b"
+  surface-dark: "#0e0f12"
+  panel-dark: "#15171c"
+  raised-dark: "#191b21"
+  hover-dark: "#1e2028"
+  active-dark: "#262932"
+  muted-dark: "#a1a1aa"
   signal-cyan: "#5ce1e6"
   signal-teal: "#00737a"
   brand-pink: "#ff009d"
@@ -114,6 +115,9 @@ selection, uppercase tracked labels) and every view re-declared its own buttons.
 this system replaces. Operate mode: precision and restraint, patterns people already know.
 
 **Key characteristics:**
+- The content well: window chrome (`--surface-chrome`) carries the sidebar and tabs; content floats in one rounded, lit panel.
+- Liquid glass for everything that floats and for buttons: blurred, saturated backdrop, a specular top rim, a sheen.
+- Tiered charcoal (chrome #08090b, well #0e0f12, panel #15171c, hover #1e2028), off-white ink #f4f4f5, white borders at 8%.
 - Hairline borders, tonal layering (surface < panel < raised < hover < active), real shadows only on things that float.
 - One signal colour, used sparingly. Never a gradient, never a glow.
 - Space Grotesk for titles only; Inter for everything you read or click.
@@ -169,6 +173,16 @@ Flat with tonal layering. Shadows only for things that float above the page.
 - `--shadow-pop`: menus, the command palette, dialogs, the app picker.
 - Tiles get `--shadow-pop` only on hover, with the `--lift` translate.
 
+## Glass
+
+Liquid glass is a material (tokens `--glass-fill`, `--glass-specular`, `--glass-rim`, `--glass-sheen`, `--glass-blur`):
+`backdrop-filter: blur(22px) saturate(1.8)`, a translucent fill, a top-to-middle sheen gradient, a 1px specular inset at the
+top edge and a faint rim. Where: the command palette, menus, dialogs, toasts, tooltips, the sidebar pill, the active tab,
+the segmented thumb (which slides), and buttons (`.btn`, `.btn-secondary`, `.btn-glass`, `.btn-pill`). `.btn-primary`
+stays solid for contrast with the same specular sheen. Never glass on large reading surfaces (the well, cards with text).
+
+**The Material Rule.** Glass gradients are lighting on a material, not colour decoration. A gradient that adds a hue is wrong.
+
 ## Shapes
 
 - `--radius-sm` 4px: badges, kbd, small marks.
@@ -206,5 +220,5 @@ All in `renderer/shell/shell.css`. Views use these classes; they do not re-decla
 - **Don't** fill a selected row, tab or segment with `--action`.
 - **Don't** write uppercase, letter-spaced labels or eyebrows above titles.
 - **Don't** add a coloured bar down one side of a row or card to show state.
-- **Don't** add gradients, glows, emoji, or exclamation marks.
+- **Don't** add colour gradients, glows, emoji, or exclamation marks (glass lighting gradients are the one exception).
 - **Don't** draw, recolour or edit the logos in `branding/`.

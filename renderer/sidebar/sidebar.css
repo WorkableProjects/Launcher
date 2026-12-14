@@ -1,13 +1,16 @@
-/* Sidebar (S6, v0.0.3). A source list: inset rows, tint for the current place, footer pinned to the bottom.
-   Rows also carry the shared .list-item class (shell.css) for hover and selection. Tokens only. */
-.sb { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 0 var(--space-2); }
+/* Sidebar (S6, v0.0.3). A source list: inset rows, a glass pill for the current place, a sticky header and
+   a pinned footer. Rows also carry the shared .list-item class (shell.css) for hover. Tokens only.
+   Icons sit 20 px from the left edge in both modes, so the rail is the same layout with the labels faded
+   out and the sidebar narrower: nothing snaps while the width transition runs. */
+.sb { position: relative; display: flex; flex-direction: column; min-height: 100%; }
 
 /* Selection pill: glides between rows (index.js places it). Rows stay transparent when it is on. */
 .sb-pill {
   position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
   border-radius: var(--radius-md);
-  background: var(--surface-selected);
-  box-shadow: inset 0 1px 0 var(--highlight);
+  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-selected);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 1px var(--glass-rim);
   opacity: 0;
   transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease), height var(--dur-tab) var(--ease), opacity var(--dur-fast) var(--ease);
 }
@@ -16,65 +19,116 @@
 .sb > :not(.sb-pill) { position: relative; z-index: 1; }
 .sb.has-pill .sb-row[aria-current="page"] { background: transparent; }
 .sb.has-pill .sb-row[aria-current="page"]:hover { background: var(--surface-hover); }
-.sb-row svg { transition: color var(--dur-tab) var(--ease), transform var(--dur-fast) var(--ease); }
-.sb-row:hover svg { transform: translateX(1px); }
 
-.sb-head {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  min-height: 44px; padding: var(--space-2) var(--space-2) var(--space-1) var(--space-4);
+/* Header: sticky, so the brand and the collapse button stay while the list scrolls. */
+.sb > .sb-head {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; align-items: center;
+  height: 44px; padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
+  background: color-mix(in srgb, var(--surface-chrome) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: padding var(--dur-hover) var(--ease);
 }
-.sb-brand { font: var(--type-ui); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-brand {
+  display: inline-flex; align-items: center; gap: 10px; height: var(--control-sm); max-width: 180px; min-width: 0;
+  padding: 0 var(--space-2); border: 0; border-radius: var(--radius-md); overflow: hidden;
+  background: transparent; color: var(--ink); cursor: pointer;
+  font: var(--type-ui); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), max-width var(--dur-hover) var(--ease), padding var(--dur-hover) var(--ease);
+}
+.sb-brand:hover, .sb-brand[aria-expanded="true"] { background: var(--surface-hover); }
+.sb-mark { display: block; flex: none; width: 16px; height: 16px; border-radius: var(--radius-sm); object-fit: contain; }
+.sb-brand-text { overflow: hidden; text-overflow: ellipsis; }
+.sb-collapse { margin-left: auto; }
+.sb-collapse svg { display: block; }
 
 .sb-list { list-style: none; margin: 0; padding: 0 var(--space-2); display: grid; gap: 1px; }
+.sb-list > li { position: relative; }
 .sb-group { margin-top: var(--space-3); }
+.sb-group::before {
+  content: ""; display: block; height: 0; margin: 0 var(--space-3);
+  border-top: var(--border-hair) solid transparent;
+  transition: border-color var(--dur-hover) var(--ease);
+}
 .sb-group.is-collapsed .sb-list { display: none; }
 
+/* Group header: 11 px semibold, muted and a little quieter than rows; the whole row toggles. */
 .sb-group-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  margin: 0 var(--space-2) var(--space-1); min-height: 24px;
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-1); min-height: 24px; max-height: 28px; overflow: hidden;
+  transition: opacity var(--dur-fast) var(--ease), max-height var(--dur-hover) var(--ease), margin var(--dur-hover) var(--ease);
 }
 .sb-group-toggle {
-  display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0;
-  padding: 2px var(--space-2); border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink-muted); cursor: pointer;
-  font: var(--type-caption);
-  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  display: flex; align-items: center; flex: 1; gap: var(--space-1); min-width: 0; height: 24px;
+  padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-muted); cursor: pointer; text-align: left;
+  font: 600 11px/16px var(--font-sans);
+  transition: color var(--dur-fast) var(--ease);
 }
+.sb-group-label { opacity: .78; transition: opacity var(--dur-fast) var(--ease); }
 .sb-group-toggle:hover { color: var(--ink); }
-.sb-chevron { display: inline-grid; place-items: center; }
-.sb-chevron svg { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
+.sb-group-toggle:hover .sb-group-label { opacity: 1; }
+.sb-chevron { display: inline-grid; place-items: center; opacity: .7; }
+.sb-chevron svg { display: block; width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
 .sb-group-toggle[aria-expanded="false"] .sb-chevron svg { transform: rotate(-90deg); }
 .sb-group-action {
-  padding: 2px var(--space-2); border: 0; border-radius: var(--radius-sm);
+  flex: none; padding: 2px var(--space-2); border: 0; border-radius: var(--radius-sm);
   background: transparent; color: var(--ink-muted); cursor: pointer; font: var(--type-caption);
   opacity: 0; transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .sb-group-bar:hover .sb-group-action, .sb-group-bar:focus-within .sb-group-action { opacity: 1; }
 .sb-group-action:hover { background: var(--surface-hover); color: var(--ink); }
 
-/* Row: .sb-row.list-item. Icon is muted until the row is current (shell.css turns it accent). */
-.sb-row { min-height: var(--row-height); padding: 0 var(--space-2); }
-.sb-row svg, .sb-row img { flex: none; width: 16px; height: 16px; }
-.sb-row svg { color: var(--ink-muted); }
+/* Row: .sb-row.list-item. Icon and label are 10 px apart everywhere. Inactive icons are muted; the
+   current row's icon is full ink (the pill carries the tint). Icons are block-level so they centre. */
+.sb-row { gap: 10px; min-height: var(--row-height); padding: 0 var(--space-3); }
+.sb-row svg, .sb-row img { display: block; flex: none; width: 16px; height: 16px; }
+.sb-row svg { color: var(--ink-muted); transition: color var(--dur-tab) var(--ease); }
+.sb .sb-row[aria-current="page"] svg { color: var(--ink); }
 .sb-row img { object-fit: contain; border-radius: var(--radius-sm); }
-.sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--dur-fast) var(--ease); }
 
-/* Footer: Saved data and Settings, pinned to the bottom. */
-.sb-foot { margin-top: auto; padding-top: var(--space-2); }
-.sb-foot .sb-list { border-top: var(--border-hair) solid var(--hair); padding-top: var(--space-2); }
+/* "…" on Pinned and Recent rows: appears on hover or focus and opens the same menu as right-click. */
+.sb-more {
+  position: absolute; top: 50%; right: var(--space-1); width: 24px; height: 24px;
+  background: var(--surface-hover); opacity: 0; pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.sb-list > li:hover > .sb-more, .sb-list > li:focus-within > .sb-more, .sb-more[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
+.sb-more:hover:not(:disabled) { background: var(--surface-active); }
+
+/* Footer: Saved data and Settings, pinned to the bottom with a hairline above. */
+.sb > .sb-foot {
+  position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: var(--space-2) 0;
+  background: color-mix(in srgb, var(--surface-chrome) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--hair);
+}
 .sb-main { padding-top: var(--space-1); }
 
-/* Collapsed icon rail: 36 px icon buttons, a hairline between groups, no labels. */
-.shell.sidebar-rail .sb-head { justify-content: center; padding: var(--space-2) 0 var(--space-1); }
-.shell.sidebar-rail .sb-brand,
-.shell.sidebar-rail .sb-label,
-.shell.sidebar-rail .sb-group-bar { display: none; }
-.shell.sidebar-rail .sb-list { padding: 0 var(--space-3); justify-items: center; gap: var(--space-1); }
-.shell.sidebar-rail .sb-list > li { display: contents; }
-.shell.sidebar-rail .sb-row { width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; }
-.shell.sidebar-rail .sb-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: var(--border-hair) solid var(--hair); margin-inline: var(--space-3); }
-.shell.sidebar-rail .sb-group .sb-list { padding: 0; }
+/* About popover: a name and version above the menu items. */
+.sb-about { padding: var(--space-2) var(--space-2) var(--space-1); }
+.sb-about-name { font: var(--type-ui); font-weight: 600; color: var(--ink); }
+.sb-about-version { font: var(--type-caption); color: var(--ink-muted); }
+
+/* Tooltip: one glass element, positioned with fixed coordinates by index.js. */
+.sb-tip {
+  position: fixed; z-index: 230; display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-radius: var(--radius-md);
+  color: var(--ink); font: var(--type-ui); white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+}
+.sb-tip.is-on { opacity: 1; }
+.sb-tip-keys { display: inline-flex; gap: 2px; }
+
+/* Collapsed icon rail. Same geometry as the full sidebar: the labels fade, the group headers fold
+   away and a hairline replaces them, the brand folds into the collapse button. */
+.shell.sidebar-rail .sb > .sb-head { padding-left: 14px; }
+.shell.sidebar-rail .sb-brand { max-width: 0; padding: 0; opacity: 0; pointer-events: none; }
+.shell.sidebar-rail .sb-label { opacity: 0; pointer-events: none; }
+.shell.sidebar-rail .sb-group-bar { max-height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; pointer-events: none; }
+.shell.sidebar-rail .sb-group { margin-top: var(--space-2); }
+.shell.sidebar-rail .sb-group::before { border-top-color: var(--hair); margin-bottom: var(--space-2); }
 .shell.sidebar-rail .sb-group.is-collapsed .sb-list { display: grid; }
-.shell.sidebar-rail .sb-foot .sb-list { border-top-color: transparent; }
-.shell.sidebar-rail .sb-foot { border-top: var(--border-hair) solid var(--hair); margin-inline: var(--space-3); }
-.shell.sidebar-rail .sb-foot .sb-list { padding: var(--space-2) 0 0; }
+.shell.sidebar-rail .sb-more { display: none; }

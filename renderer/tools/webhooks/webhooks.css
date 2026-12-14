@@ -60,5 +60,6 @@
 /* History */
 .webhooks .send-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .webhooks .send .group-row-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.webhooks .send .list-item-meta { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 800px) { .webhooks.split { grid-template-columns: 200px minmax(0, 1fr); } }
