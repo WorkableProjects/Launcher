@@ -3,8 +3,8 @@ name: Itz Workable Launcher
 description: Every WorkableProjects app in one calm macOS window.
 colors:
   ink-dark: "#f4f4f5"
-  chrome-dark: "#08090b"
-  surface-dark: "#0e0f12"
+  chrome-dark: "#07080b"
+  surface-dark: "#07080b"
   panel-dark: "#15171c"
   raised-dark: "#191b21"
   hover-dark: "#1e2028"
@@ -19,10 +19,10 @@ colors:
 typography:
   display:
     fontFamily: "Space Grotesk, -apple-system, system-ui, sans-serif"
-    fontSize: "40px"
+    fontSize: "52px"
     fontWeight: 700
-    lineHeight: "44px"
-    letterSpacing: "-0.03em"
+    lineHeight: "56px"
+    letterSpacing: "-0.04em"
   title:
     fontFamily: "Space Grotesk, -apple-system, system-ui, sans-serif"
     fontSize: "26px"
@@ -50,10 +50,12 @@ typography:
     fontWeight: 500
     lineHeight: "16px"
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "10px"
-  xl: "14px"
+  sm: "6px"
+  md: "10px"
+  lg: "18px"
+  xl: "16px"
+  pane: "22px"
+  panel: "24px"
   pill: "999px"
 spacing:
   "1": "4px"
@@ -70,13 +72,13 @@ components:
   button-primary:
     backgroundColor: "{colors.ink-dark}"
     textColor: "{colors.surface-dark}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     height: "34px"
     padding: "0 12px"
   button-secondary:
-    backgroundColor: "{colors.raised-dark}"
+    backgroundColor: "rgba(255, 255, 255, .06) over the lens"
     textColor: "{colors.ink-dark}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     height: "34px"
     padding: "0 12px"
   input:
@@ -90,135 +92,143 @@ components:
     rounded: "{rounded.md}"
     height: "32px"
   card:
-    backgroundColor: "{colors.panel-dark}"
+    backgroundColor: "rgba(255, 255, 255, .045)"
     rounded: "{rounded.lg}"
-    padding: "16px"
+    padding: "20px"
 ---
 
 # Design System: Itz Workable Launcher
 
 The source of truth for values is `shared/tokens.css`; the shared components live in
-`renderer/shell/shell.css`. This file explains how to use them. Values in the frontmatter mirror the
-dark theme; the light, cyan and pink themes swap the same token names.
+`renderer/shell/shell.css`; the scene and the lens filter are inline SVG in `renderer/index.html`.
+This file explains how to use them. Values in the frontmatter mirror the dark theme; the light,
+cyan and pink themes swap the same token names.
 
 ## Overview
 
-**Creative North Star: "The Quiet Console"**
+**Creative North Star: "Lens over light" (v0.0.4)**
 
-Launcher is a tool people open many times a day to get somewhere else: an app, a note, a chat. It
-should feel like a well-made macOS utility. The chrome steps back, the apps' own logos carry the
-colour, and the one signal colour (brand cyan in dark, a deep teal in light) appears only where the
-user's attention is: the current place, the focused field, the link.
+Launcher is a tool people open many times a day to get somewhere else: an app, a note, a chat. The
+window is a lit scene, three brand ribbons (cyan, pink, deep teal) under a veil, and everything you
+touch is liquid glass floating over it: a frosted sidebar pane, clear capsules for controls, a sheet
+thick enough to read on behind every page, and a lens of glass over every app icon. The apps' own
+logos and the scene carry the colour; the chrome is clear.
 
-v0.0.2 shipped with a brutalist dialect (2px full-ink borders on every field, solid white slabs for
-selection, uppercase tracked labels) and every view re-declared its own buttons. That is the look
-this system replaces. Operate mode: precision and restraint, patterns people already know.
+v0.0.3 was a charcoal console with faint "glass" rims on near-black, which read as grey panels:
+glass needs something behind it to bend. v0.0.4 gives it a scene and real optics.
 
 **Key characteristics:**
-- The content well: window chrome (`--surface-chrome`) carries the sidebar and tabs; content floats in one rounded, lit panel.
-- Liquid glass for everything that floats and for buttons: blurred, saturated backdrop, a specular top rim, a sheen.
-- Tiered charcoal (chrome #08090b, well #0e0f12, panel #15171c, hover #1e2028), off-white ink #f4f4f5, white borders at 8%.
-- Hairline borders, tonal layering (surface < panel < raised < hover < active), real shadows only on things that float.
-- One signal colour, used sparingly. Never a gradient, never a glow.
-- Space Grotesk for titles only; Inter for everything you read or click.
-- One title per view, sentence-case labels, verbs on buttons.
+- The scene: a base colour and three blurred ribbons per theme (`--scene-*`), a gloss line along two of them, a veil to calm it. It is the only colour field; nothing else adds gradients of hue.
+- Floating panes: the sidebar and the view float `--well-inset` (10px) from the window edges and each other, rounded `--radius-well` (22px). Native app tabs are rounded to match.
+- Home sits straight on the scene. Every other view sits on a sheet (`--glass-sheet`).
+- One light source, top left, for the whole window: every rim is brightest at the top-left and again where the light leaves at the bottom-right.
+- Capsules for controls (buttons, search, tabs, segmented, toasts), 18px slabs for cards and groups, 22px panes, 24px dialogs.
+- One signal colour (`--accent`), used sparingly: focus rings, links, the caret.
+- Space Grotesk for titles only; Inter for everything you read or click (brand faces, shared with the web launcher).
+
+## Glass
+
+Three grades, one recipe. Every glass shape has three layers:
+
+1. **Backdrop.** `--glass-lens` (clear: controls, tabs, the sidebar pill, the segmented thumb) or
+   `--glass-frost` (panes and floating things: sidebar, Home tiles, menus, dialogs, toasts). Both start
+   with `url(#lg-lens)`, an SVG displacement filter (`renderer/index.html`) whose map is neutral in the
+   middle and pushes outward near every edge, so what is behind bends at the rim like a thick lens.
+   Reading surfaces use `--glass-sheet-filter` (blur only) under `--glass-sheet`.
+2. **Rim.** A `::after` ring, `background: var(--glass-edge)` (or `--glass-edge-soft` on slabs),
+   masked to the edge with `mask: var(--glass-ring); mask-composite: exclude` and `padding:
+   var(--glass-rim-width)`. Panes that scroll (the sidebar, the view) draw the rim with
+   `--glass-panel-rim` inset shadows instead.
+3. **Depth.** `--glass-depth` (inner highlight at the top, caustic at the bottom) plus `--glass-shine`
+   in the background (a specular crescent at the top-left, a soft glow at the bottom-right), and
+   `--glass-drop` under things that float over the scene.
+
+Fills: `--glass-tint` / `--glass-tint-hover` (controls), `--glass-panel` (frost), `--glass-sheet`
+(reading), `--field-fill` (recessed fields and the segmented track).
+
+**The Material Rule.** Glass gradients are lighting on a material, not colour decoration. Hue comes
+only from the scene behind the glass.
+
+**The Sheet Rule.** Text you read for more than a line sits on a sheet or a slab, never straight on
+the scene. The Home greeting is the one exception (display size, checked for contrast in every theme).
 
 ## Colors
 
-Neutral tonal ramp plus one signal colour per theme. Status colours appear only as dots, badges and
-toasts, never as large fills.
+The scene plus a neutral ink ramp and one signal colour per theme. Status colours appear only as
+dots, badges and toasts, never as large fills.
 
-### Primary
-- **Signal Cyan** (`--accent`, #5ce1e6 dark): the current sidebar icon, focus rings, field focus, links, the selected tint (`--surface-selected`, 10% cyan).
-- **Signal Teal** (#00737a light): the same role in the light theme (5.6:1 on white).
-- In the cyan and pink brand themes the accent is ink (#0a0a0a); the theme surface is already the colour.
+- **Scene** (`--scene-base`, `--scene-a1/a2`, `--scene-b1/b2`, `--scene-c1/c2`, `--scene-hi`, `--scene-veil`): dark is ink with cyan, pink and deep teal ribbons; light is pale blue-grey with pastel cyan and pink; cyan and pink are their brand colour with white and the other brand colour.
+- **Signal** (`--accent`): cyan #5ce1e6 in dark, teal #00737a in light, ink in the cyan and pink themes.
+- **Surface tints** (`--surface-panel`, `--surface-raised`, `--surface-hover`, `--surface-active`, `--surface-selected`) are translucent so they read on any glass. `--surface` stays opaque (intro, native views).
+- **Ink** (`--ink`, `--ink-secondary`, `--ink-muted` ≥4.5:1 on its sheet, `--ink-disabled` for placeholders only).
+- **Hair** (`--hair`): dividers inside glass. Glass edges are rims, not borders.
 
-### Neutral
-- **Surface** (`--surface`): the content area. **Panel** (`--surface-panel`): sidebar, list columns, cards, menus, dialogs. **Raised** (`--surface-raised`): buttons, search fields, tiles. **Hover / Active**: interaction states only.
-- **Ink** (`--ink`), **Ink secondary** (rows, ghost buttons), **Ink muted** (descriptions, meta; ≥4.5:1), **Ink disabled** (placeholders only).
-- **Hair** (`--hair`): every divider and resting border. **Line strong** (`--line-strong`): resting border of fields. **Line** (`--line`, full ink): reserved; do not use for borders.
-
-### Named Rules
-**The Tint, Not Slab Rule.** Selection and "current" are `--surface-selected` plus an accent-coloured icon. A solid `--action` fill means "the primary action", never "you are here".
+**The Tint, Not Slab Rule.** Selection and "current" are a glass pill (`--surface-selected` + depth + soft rim), never a solid `--action` fill.
 **The One Signal Rule.** If more than one accent-coloured thing is visible in an area, one of them is wrong.
 
 ## Typography
 
-**Display font:** Space Grotesk 700 (bundled). Page titles, section headings, the Home greeting, tile titles.
+**Display font:** Space Grotesk 700 (bundled). Page titles, section headings, the Home greeting.
 **Body font:** Inter 400/500/600 (bundled). Everything else.
 
-### Hierarchy (tokens: `font: var(--type-*)`)
-- **Display** (`--type-display`, 700 40/44, -0.03em): the Home greeting only.
-- **Title** (`--type-title`, 700 26/32, -0.02em): one per view, in `.page-title`.
-- **Heading** (`--type-heading`, 700 17/24): sections, dialog titles.
-- **Body** (`--type-body`, 400 14/20) and **Body strong** (600): content and row labels.
-- **UI** (`--type-ui`, 500 13/18): buttons, sidebar rows, tabs, segmented controls.
-- **Small** (`--type-small`, 400 13/18): descriptions and hints.
-- **Caption** (`--type-caption`, 500 12/16): meta, badges, group labels.
-- **Mono** (`--type-mono`): code, JSON, hashes, URLs being edited. Never as decoration.
+- **Display** (`--type-display`, 700 52/56, -0.04em): the Home greeting only.
+- **Title** (`--type-title`, 700 26/32): one per view, in `.page-title`.
+- **Heading** (`--type-heading`, 700 17/24): sections (including Home's "Pinned" and "All apps"), dialog titles.
+- **Body**, **Body strong**, **UI** (buttons, rows, tabs), **Small** (descriptions), **Caption** (meta, badges), **Mono** (code, JSON, hashes; never decoration).
 
-Group labels are sentence case in Caption, muted. No uppercase tracked labels anywhere.
+No uppercase tracked labels anywhere.
 
 ## Layout
 
-- Shell: 40px tab strip (title bar), 240px sidebar (56px rail), content area.
-- Pages use `.page` (max 880px), `.page-narrow` (640px, settings and forms) or `.page-wide` (1120px, Home). Padding 40px top, 32px sides.
-- Two-pane tools (AI Chat, Webhooks) use `.split`: a 240px panel list column and a main column with a 52px `.split-head`.
-- Spacing scale 4/8/12/16/20/24/32/40/48/64 (`--space-*`). Tight inside groups (8–12), generous between sections (40). More space above a heading than below it.
-
-## Elevation & Depth
-
-Flat with tonal layering. Shadows only for things that float above the page.
-- `--shadow-raise`: segmented control thumb, toasts.
-- `--shadow-pop`: menus, the command palette, dialogs, the app picker.
-- Tiles get `--shadow-pop` only on hover, with the `--lift` translate.
-
-## Glass
-
-Liquid glass is a material (tokens `--glass-fill`, `--glass-specular`, `--glass-rim`, `--glass-sheen`, `--glass-blur`):
-`backdrop-filter: blur(22px) saturate(1.8)`, a translucent fill, a top-to-middle sheen gradient, a 1px specular inset at the
-top edge and a faint rim. Where: the command palette, menus, dialogs, toasts, tooltips, the sidebar pill, the active tab,
-the segmented thumb (which slides), and buttons (`.btn`, `.btn-secondary`, `.btn-glass`, `.btn-pill`). `.btn-primary`
-stays solid for contrast with the same specular sheen. Never glass on large reading surfaces (the well, cards with text).
-
-**The Material Rule.** Glass gradients are lighting on a material, not colour decoration. A gradient that adds a hue is wrong.
+- Shell: 40px tab strip (title bar, transparent over the scene), then two floating panes with 10px gaps: the sidebar (248px, 56px rail) and the view.
+- Home (`.page-wide`, 1120px): the greeting and a 640px search capsule on the scene; Pinned is a dock of lenses (136px glass tiles, a 64px icon over the name); All apps is a grid of frosted cards (min 272px) with a 56px icon lens, the description, then language, age and an Open capsule.
+- Pages (`.page` 880px, `.page-narrow` 640px) on the sheet, 48px top padding.
+- Two-pane tools (`.split`): a 260px list column (a slightly lighter slab inside the sheet) and the main column with a 56px `.split-head`.
+- Spacing scale 4/8/12/16/20/24/32/40/48/64 (`--space-*`). Tight inside groups, generous between sections, more space above a heading than below it.
 
 ## Shapes
 
-- `--radius-sm` 4px: badges, kbd, small marks.
-- `--radius-md` 6px: every control (buttons, inputs, rows, segmented thumb, icon buttons).
-- `--radius-lg` 10px: cards, tiles, groups, menus, dialogs, toasts.
-- `--radius-xl` 14px: app icons on Home.
-- Borders are `--border-hair` (1px). `--border-bold` is for focus outlines only.
+- `--radius-pill`: buttons, tabs, search, segmented track and thumb, badges, toasts, icon buttons.
+- `--radius-md` 10px: rows, inputs, menu items. `--radius-sm` 6px: kbd, small marks.
+- `--radius-lg` 18px: cards, tiles, groups, menus. `--radius-xl` 16px: app icon lenses (18px in the Pinned dock).
+- `--radius-well` 22px: panes and native app tabs. `--radius-xl-panel` 24px: the palette and dialogs.
 
 ## Components
 
 All in `renderer/shell/shell.css`. Views use these classes; they do not re-declare them.
 
-- **Buttons** `.btn` + `.btn-primary | .btn-secondary | .btn-ghost | .btn-danger`, sizes `.btn-sm` (28px), default (34px), `.btn-lg` (40px). One primary per area. Label is a verb plus an object ("Save key", "Add webhook").
-- **Icon button** `.icon-btn`: 28px square, muted until hover. Always `aria-label` and `title`.
-- **Fields** `.field` > `.field-label`, `.input | .select | .textarea` (`.mono` for code), `.field-hint`, `.field-error`. Focus = accent border + 3px `--accent-soft` ring.
-- **Search** `.search-box` > svg + input + optional `.kbd`.
-- **Segmented** `.seg` > button with `role="radio" aria-checked` or `role="tab" aria-selected`. The selected thumb is `--surface-active` with `--shadow-raise`, not an ink slab.
-- **Grouped list** `.group` > `.group-row` > `.group-row-text` (`.group-row-label`, `.group-row-desc`) + `.group-row-control`. Settings, Saved data, Status.
-- **Selectable rows** `.list` > `.list-item` (+ `.list-item-label`, `.list-item-meta`); state through `aria-current` or `aria-selected`.
-- **Page scaffold** `.page` > `.page-head` (`.page-title`, `.page-desc`, `.page-actions`), `.section` > `.section-head` (`.section-title`, `.section-desc`).
-- **Split** `.split` > `.split-list` + `.split-main` (`.split-head`).
-- **Card** `.card`, **Badge** `.badge(-success|-warning|-danger|-info)`, **Dot** `.dot`, **Empty state** `.empty-state` (icon, title, desc, one button), **Menu** `.menu` > button[role=menuitem], **Modal** `.modal-backdrop` > `.modal`, **Toast** (`shell.toast`), **Kbd** `.kbd`, **Link** `.link`.
+- **Buttons** `.btn` (clear glass capsule) + `.btn-primary` (the one tinted bead per area: solid ink, same rim and depth) | `.btn-secondary` | `.btn-ghost` | `.btn-danger`; sizes `.btn-sm` 28, default 34, `.btn-lg` 40. Label is a verb plus an object.
+- **Icon button** `.icon-btn`: 28px round, muted until hover. Always `aria-label` and `title`.
+- **Fields** `.field` > `.field-label`, `.input | .select | .textarea`: recessed wells (`--field-fill`, inner shadow), focus = accent border + 3px `--accent-soft` ring.
+- **Search** `.search-box`: a clear glass capsule with a leading icon and optional `.kbd`.
+- **Segmented** `.seg`: a recessed capsule; the selected option is a sliding glass bead (`.seg-thumb`).
+- **Grouped list** `.group` > `.group-row`: an 18px slab with hairline dividers, soft rim.
+- **Selectable rows** `.list` > `.list-item`; state through `aria-current` / `aria-selected`.
+- **Page scaffold** `.page` > `.page-head`, `.section`. **Split** `.split`. **Card** `.card`. **Badge**, **Dot**, **Empty state**, **Menu**, **Modal**, **Toast**, **Kbd**, **Link**.
+- **Glass** `.glass`: any floating frost element (the palette, the tooltip, the picker).
+
+## Motion
+
+One curve (`--ease`) and token durations (`--dur-*`), enforced by `test/s4-motion.test.js`. Views
+rise in; page blocks and rows cascade; titles wipe on with a clip-path; pills and the segmented thumb
+glide. Reduced motion shrinks all of it to a short fade.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** take every size, colour, radius, duration and easing from a token (`var(--…)`). `test/s4-motion.test.js` enforces durations and easing.
-- **Do** use `aria-current`/`aria-selected`/`aria-checked` to style state, so the look and the accessibility tree cannot drift apart.
-- **Do** show the app's own logo wherever an app is listed (sidebar, palette, picker, status), at 16–20px with `--radius-sm`.
+- **Do** take every size, colour, radius, duration and easing from a token (`var(--…)`).
+- **Do** build glass from the three layers above (backdrop, rim, depth); never a flat translucent fill alone.
+- **Do** put reading text on a sheet or slab (The Sheet Rule).
+- **Do** use `aria-current`/`aria-selected`/`aria-checked` to style state.
+- **Do** show the app's own logo wherever an app is listed, inside a lens on Home.
 - **Do** give every empty state one sentence and one action.
-- **Do** check light, dark, cyan and pink with `node .claude/tools/shot.js <dir> --theme <name>`.
+- **Do** check light, dark, cyan and pink (and `--rail`) with `node .claude/tools/shot.js <dir> --theme <name>`.
 
 ### Don't:
-- **Don't** use `--line` or `--border-bold` as a border on fields, cards or panels.
+- **Don't** add hue with gradients on components, glows, or coloured halos; colour comes from the scene.
+- **Don't** give glass a hard border; the rim is a lit gradient ring.
 - **Don't** fill a selected row, tab or segment with `--action`.
 - **Don't** write uppercase, letter-spaced labels or eyebrows above titles.
 - **Don't** add a coloured bar down one side of a row or card to show state.
-- **Don't** add colour gradients, glows, emoji, or exclamation marks (glass lighting gradients are the one exception).
+- **Don't** use emoji or exclamation marks.
 - **Don't** draw, recolour or edit the logos in `branding/`.

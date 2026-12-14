@@ -1,5 +1,5 @@
 /* Discord Webhooks. Lays out the view only; buttons, fields, rows, groups and dialogs come from shell.css. */
-.webhooks { background: var(--surface); color: var(--ink); }
+.webhooks { background: transparent; color: var(--ink); }
 .webhooks.split { height: 100%; }
 .webhooks.page { min-height: 100%; }
 
@@ -23,8 +23,8 @@
 .webhooks .swatches { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .webhooks .swatch {
   min-width: var(--control-sm); height: var(--control-sm); padding: 0 var(--space-2); cursor: pointer;
-  border: var(--border-hair) solid var(--line-strong); border-radius: var(--radius-md);
-  background: var(--surface-raised); color: var(--ink-secondary); font: var(--type-caption);
+  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-pill);
+  background: var(--glass-shine), var(--glass-tint); box-shadow: var(--glass-depth); color: var(--ink-secondary); font: var(--type-caption);
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .webhooks .swatch:hover { border-color: var(--border-hover); }
@@ -37,11 +37,11 @@
 .webhooks .add-field { justify-self: start; }
 
 /* Preview */
-.webhooks .preview { display: grid; gap: var(--space-1); padding: var(--space-4); background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); }
+.webhooks .preview { display: grid; gap: var(--space-1); padding: var(--space-4); background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); box-shadow: var(--glass-depth); }
 .webhooks .preview-label { margin: 0 0 var(--space-1); font: var(--type-caption); color: var(--ink-muted); }
 .webhooks .pv-name { margin: 0; font: var(--type-body-strong); }
 .webhooks .pv-text, .webhooks .pv-desc { margin: 0; font: var(--type-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.webhooks .pv-embed { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4); background: var(--surface); border-left: var(--space-1) solid var(--line-strong); border-radius: var(--radius-sm); }
+.webhooks .pv-embed { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4); background: var(--field-fill); border-left: var(--space-1) solid var(--line-strong); border-radius: var(--radius-sm); }
 .webhooks .pv-embed[hidden], .webhooks .preview [hidden] { display: none; }
 .webhooks .pv-title { margin: 0; font: var(--type-body-strong); overflow-wrap: anywhere; }
 .webhooks .pv-fields { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }

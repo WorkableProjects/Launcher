@@ -8,9 +8,10 @@
 
 /* Offline banner */
 #home .offline {
-  margin: 0 0 var(--space-6); padding: var(--space-2) var(--space-4);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
-  background: var(--surface-panel); color: var(--ink-secondary); font: var(--type-ui);
+  margin: 0 0 var(--space-6); padding: var(--space-2) var(--space-4); width: fit-content;
+  border-radius: var(--radius-pill); background: var(--glass-shine), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
+  box-shadow: var(--glass-depth); color: var(--ink-secondary); font: var(--type-ui);
 }
 
 /* First run */
@@ -18,33 +19,37 @@
 #home .firstrun-mark { width: 96px; height: 96px; margin-bottom: var(--space-6); border-radius: var(--radius-lg); }
 #home .firstrun-title { margin: 0; font: var(--type-display); letter-spacing: -.03em; }
 #home .lede { margin: var(--space-3) 0 var(--space-8); max-width: 34ch; font: var(--type-body); color: var(--ink-muted); }
-#home .form { width: 100%; max-width: 400px; padding: var(--space-6); text-align: left; display: grid; gap: var(--space-4); }
+#home .form {
+  width: 100%; max-width: 420px; padding: var(--space-6); text-align: left; display: grid; gap: var(--space-4);
+  background: var(--glass-shine), var(--glass-panel); -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
+}
 #home .form details { display: grid; gap: var(--space-2); }
 #home .form summary { cursor: pointer; font: var(--type-ui); color: var(--ink-secondary); }
 #home .form details[open] summary { margin-bottom: var(--space-2); }
 #home .form-error:empty { display: none; }
 
-/* Header: the greeting is the title. */
-#home .home-head { margin: 0 0 var(--space-10); }
-#home .home-title { margin: 0; font: var(--type-display); letter-spacing: -.03em; color: var(--ink); text-wrap: balance; }
-#home .home-sub { margin: var(--space-2) 0 0; font: var(--type-body); color: var(--ink-secondary); }
+/* Header: the greeting is the title, set straight on the scene. */
+#home .home-head { margin: var(--space-4) 0 var(--space-12); }
+#home .home-title { margin: 0; font: var(--type-display); letter-spacing: -.04em; color: var(--ink); text-wrap: balance; }
+#home .home-sub { margin: var(--space-2) 0 0; font: var(--type-body); font-size: 15px; color: var(--ink-secondary); }
 
-/* Search row: a glass field the width of the grid, with the language filter chip beside it. */
-#home .home-search-row { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-6); max-width: 100%; }
-#home .home-search { flex: 1; min-width: 0; max-width: 100%; }
-#home .home-search:focus-within { border-color: var(--accent); box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 3px var(--accent-soft); }
-#home .home-search .kbd { margin-right: var(--space-2); }
+/* Search row: a capsule of clear glass, with the language filter chip beside it. */
+#home .home-search-row { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-8); max-width: 640px; }
+#home .home-search { flex: 1; min-width: 0; max-width: 100%; height: 48px; padding: 0 var(--space-5); }
+#home .home-search input { font-size: 15px; }
+#home .home-search .kbd { margin-right: calc(var(--space-1) * -1); }
 #home .home-search .icon-btn { width: 24px; height: 24px; margin-right: calc(var(--space-1) * -1); }
 #home .home-chip {
-  height: var(--control-sm); padding: 0 var(--space-2) 0 var(--space-3); border: var(--border-hair) solid var(--hair);
-  color: var(--ink); background: var(--surface-selected); cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  height: var(--control-height); padding: 0 var(--space-2) 0 var(--space-3); border: 0;
+  color: var(--ink); background: var(--glass-shine), var(--glass-tint-hover); cursor: pointer;
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
+  transition: background-color var(--dur-fast) var(--ease);
 }
-#home .home-chip:hover { border-color: var(--border-hover); }
 #home .home-chip svg { width: 12px; height: 12px; color: var(--ink-muted); }
 
 /* Status: a quiet line above the grid; an empty state when nothing is showing. */
-#home .status { margin: 0 0 var(--space-6); color: var(--ink-muted); font: var(--type-small); }
+#home .status { margin: 0 0 var(--space-6); color: var(--ink-secondary); font: var(--type-small); }
 #home .status-text { margin: 0; }
 #home .status.empty-state .status-text { font: var(--type-body-strong); color: var(--ink); }
 #home .status.err:not(.empty-state) { color: var(--ink-secondary); }
@@ -52,95 +57,109 @@
 #home .home-section { margin-bottom: var(--space-10); }
 #home .home-empty-actions { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 
-/* Section labels: small, semibold, muted, with a count and a hairline under the row. */
-#home .home-section > .section-head {
-  justify-content: flex-start; align-items: center; gap: var(--space-2);
-  margin: 0 0 var(--space-4); padding-bottom: var(--space-2); border-bottom: var(--border-hair) solid var(--hair);
-}
-#home .home-section .section-title { font: 600 12px/16px var(--font-sans); letter-spacing: 0; color: var(--ink-secondary); }
+/* Section labels: the name and a count, no rule under them; the glass below carries the edge. */
+#home .home-section > .section-head { justify-content: flex-start; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-4); }
+#home .home-section .section-title { font: var(--type-heading); letter-spacing: -.01em; color: var(--ink); }
 #home .section-count { font: var(--type-caption); color: var(--ink-muted); }
 
-#home .grid { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: stretch; }
-#home .grid-pinned { gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+#home .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); align-items: stretch; }
+/* Pinned: a dock of lenses, one per app. */
+#home .grid-pinned { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 
-/* Tile: the whole card is the target. */
+/* Tile: a frosted glass card; the whole card is the target. */
 #home .tile {
   position: relative; display: flex; flex-direction: column; gap: var(--space-4); container-type: inline-size;
-  padding: var(--space-5); text-decoration: none; color: inherit; cursor: pointer;
-  background: var(--surface-raised); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
-  transition: transform var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease),
-    background-color var(--dur-theme) var(--ease), border-color var(--dur-hover) var(--ease), color var(--dur-theme) var(--ease);
+  padding: var(--space-5); text-decoration: none; color: inherit; cursor: pointer; isolation: isolate;
+  background: var(--glass-shine), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
+  border: var(--border-hair) solid transparent; border-radius: var(--radius-lg);
+  box-shadow: var(--glass-depth), var(--glass-drop);
+  transition: transform var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease), color var(--dur-theme) var(--ease);
 }
-#home .tile:active { transform: translateY(0) scale(.99); }
-#home .tile:focus-visible { outline-offset: 3px; }
+#home .tile:not(.skel)::after {
+  content: ""; position: absolute; inset: calc(var(--border-hair) * -1); border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width); background: var(--glass-edge);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
+}
+#home .tile::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, -200%), var(--spot), transparent 70%);
+  opacity: 0; transition: opacity var(--dur-hover) var(--ease);
+}
+#home .tile:hover::before { opacity: 1; }
+#home .tile:not(.skel):hover { transform: translateY(var(--lift)); box-shadow: var(--glass-depth), var(--shadow-pop); }
+#home .tile:active { transform: translateY(0) scale(.985); }
+#home .tile:focus-visible { outline-offset: 3px; border-radius: var(--radius-lg); }
 
-#home .tile-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; padding-right: var(--space-5); }
+#home .tile-head { display: flex; align-items: center; gap: var(--space-4); min-width: 0; padding-right: var(--space-5); }
+/* The lens: every app icon sits behind a bead of glass (rim, top highlight, caustic). */
 #home .icon {
-  position: relative; flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden;
+  position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; overflow: hidden;
   background: var(--surface); border-radius: var(--radius-xl);
+  box-shadow: var(--glass-drop);
 }
-/* Inner ring and top highlight sit above the logo, so mixed artwork reads as framed. */
 #home .icon::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 0 0 1px var(--hair), inset 0 1px 0 var(--highlight);
+  background: radial-gradient(120% 70% at 30% -10%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), var(--glass-depth);
 }
 #home .icon img { width: 100%; height: 100%; object-fit: contain; padding: 6px; transition: transform var(--dur-hover) var(--ease); }
 #home .icon img[src$=".svg"] { padding: 0; }
 #home .tile:hover .icon img { transform: scale(var(--zoom)); }
-/* Monogram: initials on a quiet tint of a hue taken from the name. No gradient. */
+/* Monogram: initials on a quiet tint of a hue taken from the name. */
 #home .icon-text {
   --mono-h: 210;
-  background: color-mix(in srgb, hsl(var(--mono-h) 45% 52%) 20%, var(--surface-raised));
+  background: color-mix(in srgb, hsl(var(--mono-h) 45% 52%) 24%, var(--surface));
   color: color-mix(in srgb, hsl(var(--mono-h) 60% 55%) 55%, var(--ink));
-  font: 600 16px/1 var(--font-mono); letter-spacing: 0;
+  font: 600 17px/1 var(--font-mono); letter-spacing: 0;
 }
 
 #home .tile-name { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; flex: 1; }
-#home .tile-title { margin: 0; font: 600 15px/20px var(--font-sans); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#home .tile-title { margin: 0; font: 600 16px/22px var(--font-sans); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home .tile-hostrow { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 #home .tile-host {
-  min-width: 0; flex: 1; font: 400 12px/16px var(--font-mono); color: var(--ink-muted);
+  min-width: 0; flex: 1; font: var(--type-caption); font-weight: 400; color: var(--ink-muted);
   overflow: hidden; white-space: nowrap; text-overflow: clip;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
 }
 #home .tile-desc {
-  margin: 0; color: var(--ink-muted); min-height: 42px; font: var(--type-body); line-height: 1.5;
+  margin: 0; color: var(--ink-secondary); min-height: 42px; font: var(--type-body); line-height: 1.5;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-#home .tile-foot {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: auto;
-  padding-top: var(--space-3); border-top: var(--border-hair) solid var(--hair);
-}
+#home .tile-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: auto; }
 #home .tile-meta {
   display: flex; align-items: center; gap: var(--space-2); min-width: 0; white-space: nowrap;
   font: var(--type-caption); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-muted);
 }
 #home .tile-updated { overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 300px) { #home .tile-updated-prefix { display: none; } }
-#home .open { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); font: var(--type-ui); color: var(--ink-secondary); }
-#home .open svg { width: 16px; height: 16px; transition: transform var(--dur-hover) var(--ease); }
-#home .tile:hover .open, #home .tile:focus-visible .open { color: var(--ink); }
-#home .tile:hover .open svg, #home .tile:focus-visible .open svg { transform: translateX(3px); }
+/* "Open" is a small glass capsule that fills in on hover. */
+#home .open {
+  flex: none; display: inline-flex; align-items: center; gap: var(--space-1); height: var(--control-sm); padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-pill); background: var(--glass-tint); box-shadow: var(--glass-depth);
+  font: var(--type-ui); color: var(--ink-secondary);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+#home .open svg { width: 14px; height: 14px; transition: transform var(--dur-hover) var(--ease); }
+#home .tile:hover .open, #home .tile:focus-visible .open { color: var(--ink); background: var(--glass-tint-hover); }
+#home .tile:hover .open svg, #home .tile:focus-visible .open svg { transform: translateX(2px); }
 
 /* Live status dot (from status-cache.json). */
-#home .status-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-muted); }
+#home .status-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-muted); }
 #home .status-dot.is-up { background: var(--status-success); }
 #home .status-dot.is-down { background: var(--status-danger); }
 
 /* Language badge: a dot in the language's colour; clicking it filters Home. */
-#home .badge-lang {
-  border: 0; cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
+#home .badge-lang { border: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 #home .badge-lang::before, #home .home-chip::before {
   content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lang, var(--ink-muted));
 }
 #home .badge-lang:hover { background: var(--surface-active); color: var(--ink); }
 #home .badge-lang[aria-pressed="true"] { background: var(--surface-selected); color: var(--ink); }
 
-/* Hover pin: 24px, top right, filled when pinned. */
+/* Hover pin: top right, filled when pinned. */
 #home .pin-btn {
-  position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; width: 24px; height: 24px;
+  position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; width: 26px; height: 26px;
   opacity: 0; transform: scale(.92);
   transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease),
     background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
@@ -150,12 +169,18 @@
 #home .pin-btn[aria-pressed="true"] { color: var(--ink); }
 #home .pin-btn[aria-pressed="true"] svg { fill: currentColor; }
 
-/* Pinned: compact horizontal tiles, icon + name + Open. */
-#home .tile-compact { flex-direction: row; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
-#home .tile-compact .tile-head { flex: 1; padding-right: 0; min-width: 0; }
-#home .tile-compact .icon { width: 40px; height: 40px; }
+/* Pinned lens: icon over the name, the address and arrow hidden; the status dot sits under the name. */
+#home .tile-compact {
+  width: 136px; align-items: center; text-align: center; gap: var(--space-3);
+  padding: var(--space-5) var(--space-3) var(--space-4);
+}
+#home .tile-compact .tile-head { flex-direction: column; gap: var(--space-3); padding-right: 0; width: 100%; }
+#home .tile-compact .icon { width: 64px; height: 64px; border-radius: 18px; }
+#home .tile-compact .tile-name { align-items: center; width: 100%; }
+#home .tile-compact .tile-title { font: var(--type-ui); font-weight: 600; max-width: 100%; }
+#home .tile-compact .tile-hostrow { justify-content: center; }
+#home .tile-compact .tile-host, #home .tile-compact .open { display: none; }
 #home .tile-compact .pin-btn { top: var(--space-1); right: var(--space-1); }
-@container (max-width: 270px) { #home .tile-compact .open { display: none; } }
 
 /* Skeleton: a stripe slides across (transform only). */
 #home .tile.skel { min-height: 184px; overflow: hidden; }
@@ -166,12 +191,12 @@
 }
 #home .tile.skel:nth-child(2n)::after { animation-delay: calc(var(--stagger) * 3); }
 #home .tile.skel:nth-child(3n)::after { animation-delay: calc(var(--stagger) * 6); }
-#home .tile.skel:hover { transform: none; border-color: var(--hair); }
+#home .tile.skel:hover { transform: none; }
 
 #home .unlinked .group-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #home .unlinked .group-row-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-#home .foot { margin-top: auto; padding: var(--space-10) 0 0; font: var(--type-caption); font-weight: 400; color: var(--ink-muted); }
+#home .foot { margin-top: auto; padding: var(--space-10) 0 0; font: var(--type-caption); font-weight: 400; color: var(--ink-secondary); }
 #home .foot a { color: inherit; }
 #home .foot a:hover { color: var(--ink); }
 
@@ -180,29 +205,22 @@
 @media (max-width: 720px) {
   #home .home-head { margin-bottom: var(--space-6); }
   #home .home-title { font-size: 32px; line-height: 36px; }
-  #home .grid, #home .grid-pinned { grid-template-columns: 1fr; }
+  #home .grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   #home .tile.skel { animation: none; opacity: .6; }
   #home .tile.skel::after { animation: none; }
 }
 
-/* ---------- v0.0.3 tactile layer ---------- */
+/* ---------- Entrance ---------- */
 /* The greeting draws on (clip-path wipe), the line under it and the search follow. */
-#home .home-title { animation: title-in var(--dur-enter) var(--ease) backwards; letter-spacing: -.04em; }
+#home .home-title { animation: title-in var(--dur-enter) var(--ease) backwards; }
 #home .home-sub { animation: rise-in var(--dur-view) var(--ease) backwards; animation-delay: calc(var(--stagger) * 2); }
 #home .home-search-row { animation: rise-in var(--dur-view) var(--ease) backwards; animation-delay: calc(var(--stagger) * 3); }
 #home .home-section > .section-head { animation: rise-in var(--dur-view) var(--ease) backwards; }
 
-/* Tiles: a lit top edge, a spotlight under the pointer (main.js writes --mx/--my), and a glass rim on hover. */
-#home .tile { box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-raise); isolation: isolate; }
-#home .tile::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, -200%), var(--spot), transparent 70%);
-  opacity: 0; transition: opacity var(--dur-hover) var(--ease);
-}
-#home .tile:hover::before { opacity: 1; }
-#home .tile:not(.skel):hover {
-  transform: translateY(var(--lift)); border-color: var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-pop);
+/* Home has no sheet behind it: slabs that sit on the scene bring their own frost. */
+#home .group, #home .empty-state, #home .card {
+  background: var(--glass-shine), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
 }

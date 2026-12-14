@@ -17,13 +17,19 @@
   cursor: default;
   transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
-.ts-tab:hover { background: var(--surface-hover); color: var(--ink); }
-/* The active tab is a glass capsule: lit top rim, a faint sheen, a hairline rim all round. */
+.ts-tab:hover { background: var(--glass-tint); color: var(--ink); }
+/* The active tab is a liquid-glass capsule (DESIGN.md "Glass"): the lens bends the light field
+   behind the strip, the rim is lit at the top-left, and inner highlights give it thickness. */
 .ts-tab.is-active, .ts-tab.is-active:hover {
   color: var(--ink);
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 1px var(--glass-rim), var(--shadow-raise);
+  background: var(--glass-shine), var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
+}
+.ts-tab.is-active::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width); background: var(--glass-edge);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
 }
 .ts-tab:focus-visible { outline-offset: -2px; }
 .ts-home { flex: none; padding-right: var(--space-4); font-weight: 600; }
@@ -79,7 +85,8 @@
   position: absolute; inset: 0; z-index: 5; overflow-y: auto;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--space-4);
   padding: var(--space-10) var(--space-6);
-  background: var(--surface); color: var(--ink);
+  background: var(--glass-shine), var(--glass-sheet); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-sheet-filter); backdrop-filter: var(--glass-sheet-filter);
 }
 .tab-panel > * { max-width: 480px; margin: 0; }
 .tp-heading { font: var(--type-title); letter-spacing: -.02em; }

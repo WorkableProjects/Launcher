@@ -8,11 +8,16 @@
 .sb-pill {
   position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-selected);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 1px var(--glass-rim);
+  background: var(--glass-shine), var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
   opacity: 0;
   transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease), height var(--dur-tab) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.sb-pill::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width); background: var(--glass-edge-soft);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
 }
 .sb-pill.is-on { opacity: 1; }
 .sb-pill.no-anim { transition: none; }
@@ -25,8 +30,7 @@
   position: sticky; top: 0; z-index: 3;
   display: flex; align-items: center;
   height: 44px; padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
-  background: color-mix(in srgb, var(--surface-chrome) 86%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  background: transparent; /* the pane's own glass shows through */
   transition: padding var(--dur-hover) var(--ease);
 }
 .sb-brand {
@@ -42,7 +46,7 @@
 .sb-collapse { margin-left: auto; }
 .sb-collapse svg { display: block; }
 
-.sb-list { list-style: none; margin: 0; padding: 0 var(--space-2); display: grid; gap: 1px; }
+.sb-list { list-style: none; margin: 0; padding: 0 var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .sb-list > li { position: relative; }
 .sb-group { margin-top: var(--space-3); }
 .sb-group::before {
@@ -101,8 +105,7 @@
 /* Footer: Saved data and Settings, pinned to the bottom with a hairline above. */
 .sb > .sb-foot {
   position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: var(--space-2) 0;
-  background: color-mix(in srgb, var(--surface-chrome) 86%, transparent);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  background: transparent;
   box-shadow: inset 0 1px 0 var(--hair);
 }
 .sb-main { padding-top: var(--space-1); }

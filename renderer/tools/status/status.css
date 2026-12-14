@@ -17,10 +17,10 @@
 .st-offline {
   display: inline-flex; align-items: center; margin: 0 0 var(--space-3); padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill); color: var(--ink-secondary); font: var(--type-caption);
-  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
+  box-shadow: var(--glass-depth), var(--glass-drop);
 }
 
-.st-list { list-style: none; margin: 0; padding: 0; background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); overflow: hidden; box-shadow: inset 0 1px 0 var(--highlight); }
+.st-list { list-style: none; margin: 0; padding: 0; background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--glass-depth); }
 .st-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 96px 120px minmax(0, 200px); align-items: center; min-height: 56px; gap: var(--space-4); padding: var(--space-3) var(--space-4); }
 .st-row + .st-row { border-top: var(--border-hair) solid var(--hair); }
 .st-logo { width: 28px; height: 28px; object-fit: contain; border: 0; border-radius: var(--radius-sm); }

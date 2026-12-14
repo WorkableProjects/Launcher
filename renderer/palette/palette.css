@@ -3,7 +3,7 @@
 .pal-scrim {
   position: fixed; inset: 0; z-index: 40;
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  background: rgba(0, 0, 0, .4);
+  background: rgba(0, 0, 0, .18);
   animation: pal-fade var(--dur-hover) var(--ease) both;
 }
 .pal-dialog {
@@ -12,7 +12,8 @@
   max-height: 60vh; display: flex; flex-direction: column; overflow: hidden;
   color: var(--ink);
   border-radius: var(--radius-xl-panel);
-  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-pop), 0 48px 96px -24px rgba(0, 0, 0, .55);
+  background: var(--glass-shine), var(--glass-sheet);
+  box-shadow: var(--glass-depth), var(--shadow-pop);
   transform-origin: top center;
   animation: pal-in var(--dur-fast) var(--ease) both;
 }
@@ -37,9 +38,14 @@
 .pal-hilite {
   position: absolute; top: 0; left: var(--space-2); right: var(--space-2); z-index: 0;
   border-radius: var(--radius-md); pointer-events: none; opacity: 0;
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-selected);
-  box-shadow: inset 0 1px 0 var(--glass-specular), 0 0 0 1px var(--glass-rim);
+  background: var(--glass-shine), var(--surface-selected);
+  box-shadow: var(--glass-depth), var(--glass-drop);
   transition: transform var(--dur-fast) var(--ease), height var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.pal-hilite::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width); background: var(--glass-edge-soft);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
 }
 .pal-hilite.no-anim { transition: none; }
 
@@ -67,7 +73,7 @@
 .pal-foot {
   flex: none; display: flex; align-items: center; gap: var(--space-4);
   padding: var(--space-2) var(--space-4); border-top: var(--border-hair) solid var(--hair);
-  background: color-mix(in srgb, var(--surface-chrome) 72%, transparent);
+  background: transparent;
   font: var(--type-caption); color: var(--ink-muted);
 }
 .pal-foot-item { display: inline-flex; align-items: center; gap: var(--space-1); }

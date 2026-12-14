@@ -1,28 +1,43 @@
-/* Shell layout (S0). Sections style their own slots in their own files. */
+/* Shell layout and shared components (S0, v0.0.4 "Lens over light", see DESIGN.md).
+   The window is a scene (brand ribbons under a veil) with glass floating over it: a frosted sidebar,
+   clear controls, and a sheet behind every reading view. Sections style their own slots in their
+   own files and build from the components below. Tokens only. */
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
   margin: 0; overflow: hidden;
-  background: var(--surface-chrome); color: var(--ink);
+  background: var(--scene-base); color: var(--ink);
   font: var(--type-body);
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv11", "ss01";
   transition: background-color var(--dur-theme) var(--ease), color var(--dur-theme) var(--ease);
 }
 button, input, textarea, select { font: inherit; color: inherit; }
-:focus-visible { outline: var(--border-bold) solid color-mix(in srgb, var(--focus-ring) 60%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
+:focus-visible { outline: var(--border-bold) solid color-mix(in srgb, var(--focus-ring) 70%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
 [hidden] { display: none !important; }
+.lg-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* ---------- The scene ---------- */
+.scene { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene-base { fill: var(--scene-base); transition: fill var(--dur-theme) var(--ease); }
+.scene .sa1 { stop-color: var(--scene-a1); } .scene .sa2 { stop-color: var(--scene-a2); }
+.scene .sb1 { stop-color: var(--scene-b1); } .scene .sb2 { stop-color: var(--scene-b2); }
+.scene .sc1 { stop-color: var(--scene-c1); } .scene .sc2 { stop-color: var(--scene-c2); }
+.scene-a { fill: url(#scene-a); } .scene-d { fill: url(#scene-a); opacity: .5; } .scene-b { fill: url(#scene-b); } .scene-c { fill: url(#scene-c); }
+.scene-ribbons { filter: blur(30px); }
+.scene-gloss { fill: none; stroke: var(--scene-hi); stroke-width: 5; stroke-linecap: round; filter: blur(6px); opacity: .7; }
+.scene-veil { fill: var(--scene-veil); }
 
 /* Quiet scrollbars: 6px, thumb shows only while the area is hovered. */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-pill); }
-:hover::-webkit-scrollbar-thumb { background: var(--hair); }
-::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+:hover::-webkit-scrollbar-thumb { background: var(--border-hover); }
+::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
 
 .tnum { font-variant-numeric: tabular-nums; }
 
-.shell { display: flex; flex-direction: column; height: 100vh; }
+.shell { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100vh; }
 
 /* The tab strip doubles as the title bar: draggable, with room for the window buttons. */
 .tabstrip {
@@ -31,16 +46,22 @@ button, input, textarea, select { font: inherit; color: inherit; }
   display: flex; align-items: center;
   background: transparent;
   -webkit-app-region: drag; user-select: none;
-  transition: background-color var(--dur-theme) var(--ease), border-color var(--dur-theme) var(--ease);
 }
 .tabstrip button, .tabstrip a, .tabstrip input, .tabstrip [role="tab"] { -webkit-app-region: no-drag; }
 
-.shell-body { flex: 1; display: flex; min-height: 0; position: relative; }
+/* Two floating panes side by side: the sidebar (frost) and the view. */
+.shell-body {
+  flex: 1; display: flex; gap: var(--well-inset); min-height: 0; position: relative;
+  padding: 0 var(--well-inset) var(--well-inset);
+}
 .sidebar {
-  flex: none; width: var(--sidebar-width);
-  background: transparent;
+  flex: none; width: var(--sidebar-width); position: relative;
+  border-radius: var(--radius-well);
+  background: var(--glass-shine), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
+  box-shadow: var(--glass-panel-rim), var(--glass-depth), var(--glass-drop);
   overflow-y: auto; overflow-x: hidden;
-  transition: width var(--dur-hover) var(--ease), border-color var(--dur-theme) var(--ease), background-color var(--dur-theme) var(--ease);
+  transition: width var(--dur-hover) var(--ease), background-color var(--dur-theme) var(--ease);
 }
 .sidebar:empty { display: none; }
 .shell.sidebar-rail .sidebar { width: var(--sidebar-rail-width); }
@@ -48,25 +69,27 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 @media (max-width: 900px) {
   .shell:not(.sidebar-rail):not(.sidebar-closed) .sidebar {
-    position: absolute; top: 0; bottom: 0; left: 0; z-index: 40;
-    background: var(--surface-chrome); box-shadow: var(--shadow-pop);
+    position: absolute; top: 0; bottom: var(--well-inset); left: var(--well-inset); z-index: 40;
+    background: var(--glass-shine), var(--glass-sheet); box-shadow: var(--glass-panel-rim), var(--shadow-pop);
   }
 }
 
-/* The content well: content floats in one rounded, lit panel on the window chrome (v0.0.3).
-   App tabs are native views laid over #view, sized from its bounds; main rounds their corners to
-   match --radius-well. */
+/* The view. Home sits straight on the scene; every other view sits on a sheet of glass (thick
+   enough to read on). App tabs are native views laid over #view, sized from its bounds; main
+   rounds their corners to --radius-well. */
 .view {
   flex: 1; position: relative; min-width: 0; overflow: hidden;
-  margin: 0 var(--well-inset) var(--well-inset) 0;
-  background: var(--surface);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-well);
-  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-well);
+  border-radius: var(--radius-well);
   isolation: isolate;
-  transition: background-color var(--dur-theme) var(--ease), border-color var(--dur-theme) var(--ease);
+  box-shadow: var(--glass-panel-rim), var(--shadow-well);
+  transition: box-shadow var(--dur-theme) var(--ease);
 }
-.shell.sidebar-closed .view { margin-left: var(--well-inset); }
-.view-pane { position: absolute; inset: 0; overflow-y: auto; }
+.view:has(> #home:not([hidden])) { box-shadow: none; }
+.view-pane { position: absolute; inset: 0; overflow-y: auto; border-radius: inherit; }
+.view-pane:not(#home) {
+  background: var(--glass-shine), var(--glass-sheet);
+  -webkit-backdrop-filter: var(--glass-sheet-filter); backdrop-filter: var(--glass-sheet-filter);
+}
 
 /* Tactile grain over the whole window: fixed, inert, a few percent. */
 .shell::after {
@@ -75,7 +98,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* ---------- Motion layer (v0.0.3) ----------
+/* ---------- Motion layer ----------
    Views arrive with a short rise; pages cascade their first blocks; lists cascade their rows.
    Durations and distances come from tokens, which reduced motion shrinks to a plain fade. */
 .view-pane:not([hidden]) { animation: view-in var(--dur-view) var(--ease) backwards; }
@@ -111,11 +134,38 @@ button, input, textarea, select { font: inherit; color: inherit; }
   color: var(--ink-muted);
 }
 
-/* ---------- Shared components (v0.0.3 design system, see DESIGN.md) ----------
-   Every view builds from these. A view's own CSS only lays out its page; it never re-declares
-   buttons, inputs, segmented controls, rows, menus or dialogs. Borders are hairlines; 2px and
-   full-ink lines are reserved for focus. Selection is a tint, never a solid ink slab. */
+/* ---------- Glass ----------
+   One light source, top left, for the whole window. Every glass shape has three layers:
+   1. Backdrop: --glass-lens (clear: bends and saturates what is behind, SVG #lg-lens) or
+      --glass-frost (the same with a heavy blur).
+   2. Rim: a ::after ring painted with --glass-edge, bright where the light enters (top left) and
+      where it leaves (bottom right), masked to the edge with --glass-ring.
+   3. Depth: --glass-depth, inner highlights at the top and a caustic at the bottom. */
+.glass, .menu, .modal, .toast {
+  background: var(--glass-shine), var(--glass-panel);
+  -webkit-backdrop-filter: var(--glass-frost); backdrop-filter: var(--glass-frost);
+  border: var(--border-hair) solid transparent;
+  box-shadow: var(--glass-depth), var(--shadow-pop);
+}
+.glass::after, .menu::after, .modal::after, .toast::after,
+.btn:not(.btn-ghost):not(.btn-danger)::after, .seg::after, .seg-thumb::after, .search-box::after {
+  content: ""; position: absolute; inset: calc(var(--border-hair) * -1); border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width);
+  background: var(--glass-edge);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
+}
+.glass::after, .menu::after, .modal::after, .toast::after { padding: var(--glass-rim-thick); }
+/* Reading surfaces keep a quieter fill and a softer lit edge: a slab, not a bead. */
+.card::after, .group::after, .empty-state::after {
+  content: ""; position: absolute; inset: calc(var(--border-hair) * -1); z-index: 2; border-radius: inherit; pointer-events: none;
+  padding: var(--glass-rim-width);
+  background: var(--glass-edge-soft);
+  -webkit-mask: var(--glass-ring); -webkit-mask-composite: xor; mask: var(--glass-ring); mask-composite: exclude;
+}
 
+/* ---------- Shared components ----------
+   Every view builds from these. A view's own CSS only lays out its page; it never re-declares
+   buttons, inputs, segmented controls, rows, menus or dialogs. Selection is a tint, never an ink slab. */
 ::selection { background: var(--accent-soft); color: var(--ink); }
 input, textarea { caret-color: var(--accent); }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -123,54 +173,60 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .link:hover { text-decoration-thickness: 2px; }
 
 /* Page scaffolds: one title per view, actions on the right, content in a measured column. */
-.page { max-width: var(--page-max); margin: 0 auto; padding: var(--space-10) var(--space-8) var(--space-16); }
+.page { max-width: var(--page-max); margin: 0 auto; padding: var(--space-12) var(--space-8) var(--space-16); }
 .page-narrow { max-width: var(--page-narrow); }
 .page-wide { max-width: var(--content-max); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-8); }
 .page-head > div { min-width: 0; }
-.page-title { margin: 0; font: var(--type-title); letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+.page-title { margin: 0; font: var(--type-title); letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
 .page-desc { margin: var(--space-1) 0 0; font: var(--type-small); color: var(--ink-muted); max-width: 60ch; }
 .page-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
 
 .section { margin: 0 0 var(--space-10); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-3); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-3); padding: 0 var(--space-1); }
 .section-title { margin: 0; font: var(--type-heading); letter-spacing: -.01em; color: var(--ink); }
 .section-desc { margin: var(--space-1) 0 0; font: var(--type-small); color: var(--ink-muted); max-width: 60ch; }
 .divider { height: 0; margin: var(--space-6) 0; border: 0; border-top: var(--border-hair) solid var(--hair); }
 
-/* Buttons. Primary is the one action per area; secondary is the default; ghost is for toolbars. */
+/* Buttons: capsules of clear glass. Primary is the one tinted bead per area (solid ink with the
+   same rim and depth); secondary is the default; ghost is for toolbars. */
 .btn {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  height: var(--control-height); padding: 0 var(--space-3); flex: none;
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
-  background: var(--surface-raised); color: var(--ink);
+  height: var(--control-height); padding: 0 var(--space-4); flex: none;
+  border: var(--border-hair) solid transparent; border-radius: var(--radius-pill);
+  background: var(--glass-shine), var(--glass-tint); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
   font: var(--type-ui); white-space: nowrap; cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .btn svg { width: 16px; height: 16px; flex: none; }
-.btn { box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-raise); }
-.btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-hover); }
-.btn:active:not(:disabled) { transform: scale(.97); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); }
+.btn:hover:not(:disabled) { background: var(--glass-shine), var(--glass-tint-hover); }
+.btn:active:not(:disabled) { transform: scale(.96); box-shadow: var(--glass-depth), inset 0 2px 6px rgba(0, 0, 0, .25); }
 .btn:disabled { color: var(--ink-disabled); opacity: .6; cursor: not-allowed; }
+.btn-secondary, .btn-glass { background: var(--glass-shine), var(--glass-tint); }
 .btn-primary {
-  background: var(--action); color: var(--on-action); border-color: var(--action); font-weight: 600;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .18), var(--shadow-raise);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 52%), var(--action);
+  color: var(--on-action); font-weight: 600;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5), inset 0 -8px 14px -10px rgba(0, 0, 0, .35), var(--glass-drop);
 }
-.btn-primary:hover:not(:disabled) { background: var(--action); border-color: var(--action); opacity: .86; }
-.btn-secondary { background: var(--surface-raised); color: var(--ink); }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); box-shadow: none; }
-.btn-ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: transparent; color: var(--ink); }
-.btn-danger { background: transparent; color: var(--status-danger); border-color: var(--hair); }
-.btn-danger:hover:not(:disabled) { background: var(--status-danger-bg); border-color: var(--status-danger); }
-.btn-sm { height: var(--control-sm); padding: 0 var(--space-2); font: var(--type-caption); }
-.btn-lg { height: var(--control-lg); padding: 0 var(--space-4); font: var(--type-body-strong); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255, 255, 255, .44), rgba(255, 255, 255, 0) 60%), var(--action); }
+.btn-ghost { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--ink-secondary); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
+.btn-danger { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--hair); color: var(--status-danger); }
+.btn-danger:hover:not(:disabled) { background: var(--status-danger-bg); box-shadow: inset 0 0 0 1px var(--status-danger); }
+.btn-sm { height: var(--control-sm); padding: 0 var(--space-3); font: var(--type-caption); }
+.btn-lg { height: var(--control-lg); padding: 0 var(--space-5); font: var(--type-body-strong); }
 .btn-block { width: 100%; }
+.btn-pill { border-radius: var(--radius-pill); }
 
-/* Square icon button (toolbars, rows). Always has an aria-label. */
+/* Round icon button (toolbars, rows). Always has an aria-label. */
 .icon-btn {
   display: inline-grid; place-items: center; flex: none;
   width: var(--control-sm); height: var(--control-sm); padding: 0;
-  border: 0; border-radius: var(--radius-md);
+  border: 0; border-radius: var(--radius-pill);
   background: transparent; color: var(--ink-muted); cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
@@ -178,7 +234,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .icon-btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
 .icon-btn:disabled { opacity: .4; cursor: default; }
 
-/* Form fields */
+/* Fields: recessed wells in the glass (an inner shadow at the top), not outlined boxes. */
 .field { display: grid; gap: var(--space-1); min-width: 0; }
 .field-label { font: var(--type-ui); font-weight: 600; color: var(--ink); }
 .field-hint { margin: 0; font: var(--type-caption); font-weight: 400; color: var(--ink-muted); }
@@ -186,33 +242,36 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .field-row { display: flex; align-items: center; gap: var(--space-2); }
 .input, .select, .textarea {
   width: 100%; height: var(--control-height); padding: 0 var(--space-3);
-  border: var(--border-hair) solid var(--line-strong); border-radius: var(--radius-md);
-  background: var(--surface-chrome); color: var(--ink);
+  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
+  background: var(--field-fill); color: var(--ink);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12);
   font: var(--type-body);
   transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .input::placeholder, .textarea::placeholder { color: var(--ink-disabled); }
 .input:hover:not(:disabled):not(:focus), .select:hover:not(:disabled):not(:focus), .textarea:hover:not(:disabled):not(:focus) { border-color: var(--border-hover); }
-.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--accent); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .12), 0 0 0 3px var(--accent-soft); }
 .input:disabled, .select:disabled, .textarea:disabled { opacity: .55; cursor: not-allowed; }
 .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--status-danger); }
 .textarea { height: auto; min-height: 96px; padding: var(--space-2) var(--space-3); resize: vertical; line-height: 20px; }
 .textarea.mono, .input.mono { font: var(--type-mono); }
 .select { padding-right: var(--space-6); cursor: pointer; }
 
-/* Search box with a leading icon and an optional trailing <kbd>. */
+/* Search: a capsule of clear glass with a leading icon and an optional trailing <kbd>. */
 .search-box {
-  box-shadow: inset 0 1px 0 var(--highlight);
-  display: flex; align-items: center; gap: var(--space-2); height: var(--control-lg); padding: 0 var(--space-3);
-  border: var(--border-hair) solid var(--line-strong); border-radius: var(--radius-md);
-  background: var(--surface-raised); color: var(--ink-muted);
-  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  position: relative;
+  display: flex; align-items: center; gap: var(--space-2); height: var(--control-lg); padding: 0 var(--space-4);
+  border: var(--border-hair) solid transparent; border-radius: var(--radius-pill);
+  background: var(--glass-shine), var(--glass-tint); color: var(--ink-muted);
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
+  transition: box-shadow var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
-.search-box:hover:not(:focus-within) { border-color: var(--border-hover); }
-.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search-box:hover:not(:focus-within) { background: var(--glass-shine), var(--glass-tint-hover); }
+.search-box:focus-within { box-shadow: var(--glass-depth), var(--glass-drop), 0 0 0 3px var(--accent-soft); }
 .search-box svg { width: 16px; height: 16px; flex: none; }
 .search-box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font: var(--type-body); }
-.search-box input::placeholder { color: var(--ink-disabled); }
+.search-box input::placeholder { color: var(--ink-muted); }
 .search-box input::-webkit-search-cancel-button { display: none; }
 
 .kbd {
@@ -222,28 +281,45 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
   box-shadow: inset 0 -1px 0 var(--hair), inset 0 1px 0 var(--highlight);
 }
 
-/* Segmented control: role="radiogroup" with buttons role="radio" aria-checked, or role="tablist"
-   with role="tab" aria-selected. */
+/* Segmented control: a recessed capsule with a sliding glass bead as the thumb. role="radiogroup"
+   with buttons role="radio" aria-checked, or role="tablist" with role="tab" aria-selected.
+   main.js places .seg-thumb under the selected option; without JS the option shows its tint. */
 .seg {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .18);
-  display: inline-flex; padding: 2px; gap: 2px; flex: none;
-  background: var(--surface-raised); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
+  position: relative; isolation: isolate;
+  display: inline-flex; padding: 3px; gap: 2px; flex: none;
+  background: var(--field-fill); border: var(--border-hair) solid transparent; border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .22);
 }
+.seg::after { background: var(--glass-edge-soft); }
 .seg > button {
   height: calc(var(--control-height) - 6px); padding: 0 var(--space-3);
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink-muted);
   font: var(--type-ui); cursor: pointer; white-space: nowrap;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .seg > button:hover { color: var(--ink); }
 .seg > button[aria-checked="true"], .seg > button[aria-selected="true"], .seg > button.is-on {
-  background: var(--surface-active); color: var(--ink); box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-raise);
+  background: var(--surface-selected); color: var(--ink); box-shadow: var(--glass-depth);
 }
 .seg > button:active { transform: scale(.96); }
+.seg-thumb {
+  position: absolute; top: 3px; left: 0; z-index: -1; pointer-events: none;
+  border-radius: var(--radius-pill);
+  background: var(--glass-shine), var(--glass-tint-hover);
+  -webkit-backdrop-filter: var(--glass-lens); backdrop-filter: var(--glass-lens);
+  box-shadow: var(--glass-depth), var(--glass-drop);
+  transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease);
+}
+.seg-thumb.no-anim { transition: none; }
+.seg.has-thumb > button[aria-checked="true"], .seg.has-thumb > button[aria-selected="true"], .seg.has-thumb > button.is-on { background: transparent; box-shadow: none; }
 
-/* Grouped list (macOS-settings style): a panel of rows split by hairlines. Label left, control right. */
-.group { margin: 0; padding: 0; list-style: none; background: var(--surface-panel); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg); overflow: hidden; box-shadow: inset 0 1px 0 var(--highlight); }
-.group-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 52px; padding: var(--space-3) var(--space-4); }
+/* Grouped list (settings style): a slab of rows split by hairlines. Label left, control right. */
+.group {
+  margin: 0; padding: 0; list-style: none; overflow: hidden;
+  background: var(--surface-panel); border: var(--border-hair) solid transparent; border-radius: var(--radius-lg);
+  box-shadow: var(--glass-depth);
+}
+.group-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 56px; padding: var(--space-3) var(--space-5); }
 .group-row + .group-row { border-top: var(--border-hair) solid var(--hair); }
 .group-row-text { min-width: 0; flex: 1; }
 .group-row-label { margin: 0; font: var(--type-body-strong); color: var(--ink); }
@@ -251,37 +327,37 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .group-row-control { display: flex; align-items: center; gap: var(--space-2); flex: none; }
 
 /* Selectable row: sidebars, conversation lists, palette and picker results. */
-.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .list-item {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--row-height);
-  padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-md);
   background: transparent; color: var(--ink-secondary); font: var(--type-ui); text-align: left; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .list-item:hover { background: var(--surface-hover); color: var(--ink); }
 .list-item:active { transform: scale(.985); }
-.list-item[aria-current="page"], .list-item[aria-current="true"], .list-item[aria-selected="true"] { background: var(--surface-selected); color: var(--ink); }
+.list-item[aria-current="page"], .list-item[aria-current="true"], .list-item[aria-selected="true"] { background: var(--surface-selected); color: var(--ink); box-shadow: var(--glass-depth); }
 .list-item[aria-current="page"] svg, .list-item[aria-current="true"] svg, .list-item[aria-selected="true"] svg { color: var(--accent); }
 .list-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-item-meta { flex: none; font: var(--type-caption); color: var(--ink-muted); }
 
-/* Two-pane tool layout: list column + main. */
-.split { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100%; min-height: 0; }
+/* Two-pane tool layout: a list column inside the sheet, and the main column. */
+.split { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100%; min-height: 0; }
 .split-list { display: flex; flex-direction: column; min-height: 0; background: var(--surface-panel); border-right: var(--border-hair) solid var(--hair); }
 .split-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.split-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 52px; padding: var(--space-2) var(--space-4); border-bottom: var(--border-hair) solid var(--hair); }
+.split-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 56px; padding: var(--space-2) var(--space-5); border-bottom: var(--border-hair) solid var(--hair); }
 
 .card {
-  box-shadow: inset 0 1px 0 var(--highlight);
   background: var(--surface-panel);
-  border: var(--border-hair) solid var(--hair);
+  border: var(--border-hair) solid transparent;
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  box-shadow: var(--glass-depth);
+  padding: var(--space-5);
 }
 
 .badge {
   display: inline-flex; align-items: center; gap: 6px; flex: none;
-  padding: 2px 8px; border-radius: var(--radius-pill);
+  padding: 2px 9px; border-radius: var(--radius-pill);
   font: var(--type-caption);
   background: var(--surface-hover); color: var(--ink-secondary);
 }
@@ -294,12 +370,12 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .empty-state {
   display: flex; flex-direction: column; align-items: center; text-align: center;
   gap: var(--space-2); padding: var(--space-12) var(--space-6);
-  border-radius: var(--radius-lg); background: var(--surface-panel);
+  border: var(--border-hair) solid transparent; border-radius: var(--radius-lg);
+  background: var(--surface-panel); box-shadow: var(--glass-depth);
   color: var(--ink-muted);
 }
 .empty-state > svg { width: 24px; height: 24px; color: var(--ink-muted); margin-bottom: var(--space-1); animation: icon-in var(--dur-enter) var(--ease) backwards; }
 @keyframes icon-in { from { opacity: 0; transform: translateY(var(--rise)) scale(.8); } }
-.empty-state { box-shadow: inset 0 1px 0 var(--highlight); border: var(--border-hair) solid var(--hair); }
 .empty-state-title { margin: 0; font: var(--type-body-strong); color: var(--ink); }
 .empty-state-desc { margin: 0; font: var(--type-small); max-width: 44ch; }
 .empty-state .btn { margin-top: var(--space-2); }
@@ -313,35 +389,33 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 
 /* Floating menu (context menus, dropdowns). Buttons inside get role="menuitem". */
 .menu {
-  position: fixed; z-index: 220; min-width: 180px; padding: var(--space-1);
-  background: var(--surface-panel); color: var(--ink);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
-  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-pop);
+  position: fixed; z-index: 220; min-width: 196px; padding: var(--space-1);
+  color: var(--ink); border-radius: var(--radius-lg);
   transform-origin: top left;
   animation: menu-in var(--dur-hover) var(--ease) both;
 }
 .menu > button {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 30px; padding: 0 var(--space-2);
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink);
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 32px; padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-md); background: transparent; color: var(--ink);
   font: var(--type-ui); text-align: left; cursor: pointer;
 }
-.menu > button:hover, .menu > button:focus-visible { background: var(--surface-selected); outline: none; }
+.menu > button:hover, .menu > button:focus-visible { background: var(--surface-hover); outline: none; }
 .menu > button.is-danger { color: var(--status-danger); }
-.menu > hr { margin: var(--space-1) 0; border: 0; border-top: var(--border-hair) solid var(--hair); }
+.menu > hr { margin: var(--space-1) var(--space-2); border: 0; border-top: var(--border-hair) solid var(--hair); }
 @keyframes menu-in { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
 
-/* Modal / confirmation dialog */
+/* Modal / confirmation dialog: a frosted plate over a softly blurred scrim. */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center; padding: var(--space-4);
-  background: rgba(0, 0, 0, .55);
+  background: rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   animation: modal-in var(--dur-fast) var(--ease) both;
 }
 .modal {
-  width: min(440px, 100%);
-  background: var(--surface-panel); color: var(--ink);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
-  box-shadow: inset 0 1px 0 var(--highlight), var(--shadow-pop);
+  position: relative;
+  width: min(460px, 100%);
+  color: var(--ink); border-radius: var(--radius-xl-panel);
   padding: var(--space-6);
   display: flex; flex-direction: column; gap: var(--space-3);
   animation: dialog-in var(--dur-tab) var(--ease) both;
@@ -351,59 +425,6 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .modal-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
 @keyframes modal-in { from { opacity: 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.95); } }
-
-/* ---------- Liquid glass (v0.0.3, DESIGN.md "Glass") ----------
-   A material, not a colour: it blurs and saturates what is behind it, carries a bright specular
-   rim along the top edge, a faint inner rim all round, and a soft sheen over its upper half.
-   Use it for things that float (palette, menus, dialogs, toasts) and for glass controls. */
-.glass, .menu, .modal, .toast {
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 55%), var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: var(--border-hair) solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-specular), inset 0 0 0 1px var(--glass-clear), var(--shadow-pop);
-}
-
-/* Glass buttons: capsule-ish, lit rim, a sheen that brightens on hover and a pressed state that
-   sinks. .btn-secondary and .btn are glass by default; .btn-primary stays solid for contrast but
-   gets the same specular rim. */
-.btn, .btn-secondary, .btn-glass {
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 60%), var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border-color: var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
-}
-.btn:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-glass:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 85%), var(--surface-hover);
-  border-color: var(--border-hover);
-}
-.btn:active:not(:disabled), .btn-glass:active:not(:disabled) { box-shadow: inset 0 1px 3px rgba(0, 0, 0, .3); transform: scale(.97); }
-.btn-primary {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), var(--action);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-.btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 60%), var(--action); opacity: .92; }
-.btn-ghost { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
-.btn-ghost:hover:not(:disabled) { background: var(--surface-hover); border-color: transparent; }
-.btn-danger { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-.btn-danger:hover:not(:disabled) { background: var(--status-danger-bg); border-color: var(--status-danger); }
-.btn-pill { border-radius: var(--radius-pill); padding: 0 var(--space-4); }
-
-/* Segmented control with a sliding glass thumb (main.js places .seg-thumb under the selected
-   option and moves it with a transform). Without JS the selected option still shows its tint. */
-.seg { position: relative; isolation: isolate; }
-.seg-thumb {
-  position: absolute; top: 2px; left: 0; z-index: -1; pointer-events: none;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, var(--glass-sheen), var(--glass-clear) 70%), var(--surface-active);
-  border: var(--border-hair) solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-specular), var(--shadow-raise);
-  transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease);
-}
-.seg-thumb.no-anim { transition: none; }
-.seg.has-thumb > button[aria-checked="true"], .seg.has-thumb > button[aria-selected="true"], .seg.has-thumb > button.is-on { background: transparent; box-shadow: none; }
-
-/* Scrim behind floating glass: soft blur of the page. */
-.modal-backdrop { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: rgba(0, 0, 0, .35); }
 
 /* Toasts: a strip under the content area, right-aligned, one style. In the layout so the native
    tab view shrinks above it instead of covering it (S9). Hidden while no toast shows. */
@@ -415,9 +436,10 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 }
 .toasts:not(:has(.toast)) { display: none; }
 .toast {
+  position: relative;
   display: flex; align-items: center; gap: var(--space-4);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
-  color: var(--ink); border-radius: var(--radius-lg);
+  color: var(--ink); border-radius: var(--radius-pill);
   font: var(--type-ui);
   animation: toast-in var(--dur-enter) var(--ease) both;
 }
@@ -427,8 +449,8 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .toast-danger::before { background: var(--status-danger); }
 .toast-info::before { background: var(--status-info); }
 .toast button {
-  height: var(--control-sm); padding: 0 var(--space-2);
-  border: 0; border-radius: var(--radius-md);
+  height: var(--control-sm); padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-pill);
   background: var(--action); color: var(--on-action);
   font: var(--type-caption); font-weight: 600; cursor: pointer;
 }
