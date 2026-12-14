@@ -383,12 +383,21 @@ const VAULT_TARGETS = Object.freeze({
   ChemistryWorks: Object.freeze([{ area: 'session', key: 'cw:adminKey', label: 'Admin key' }]),
 });
 
+// AI Chat models (S5), default first. fallback: whether server-side refusal fallbacks apply.
+const CHAT_MODELS = Object.freeze([
+  Object.freeze({ id: 'claude-opus-5-5', label: 'Claude Opus 5.5', fallback: true }),
+  Object.freeze({ id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', fallback: true }),
+  Object.freeze({ id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', fallback: false }),
+  Object.freeze({ id: 'claude-fable-5-2', label: 'Claude Fable 5.2', fallback: true }),
+]);
+
 // App tabs load this preload (S3 owns it): it reports storage changes over vault:capture.
 const TAB_PRELOAD = 'preload/tab.js';
 
 const CONTRACT = Object.freeze({
   APP,
   TAB_PRELOAD,
+  CHAT_MODELS,
   VAULT_TARGETS,
   isShellUrl,
   SECTIONS,

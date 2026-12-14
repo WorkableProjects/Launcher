@@ -1,12 +1,8 @@
 // AI Chat: pure logic (request building, error mapping, chunk coalescing). No Electron, no network.
 'use strict';
 
-const MODELS = Object.freeze([
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', fallback: true },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', fallback: true },
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', fallback: false },
-  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', fallback: true },
-]);
+// One list for main and renderer: shared/contract.js CHAT_MODELS.
+const MODELS = require('../../../shared/contract').CHAT_MODELS;
 const DEFAULT_MODEL = MODELS[0].id;
 const MAX_TOKENS = 64000;
 const MAX_BYTES = 400 * 1024;
