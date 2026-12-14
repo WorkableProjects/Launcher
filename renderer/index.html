@@ -25,9 +25,11 @@
         <section class="view-pane" data-view="tool" id="tool" data-slot="tool" hidden></section>
       </main>
     </div>
+    <!-- Toasts sit in the layout, not over it: app tabs are native views above the DOM, so an
+         overlay would be hidden under them. The strip appears only while a toast shows (S9). -->
+    <div class="toasts" id="toasts" data-slot="toasts" role="status" aria-live="polite"></div>
   </div>
   <div id="palette" data-slot="palette"></div>
-  <div class="toasts" id="toasts" data-slot="toasts" role="status" aria-live="polite"></div>
   <div id="intro" data-slot="intro"></div>
 </body>
 </html>
