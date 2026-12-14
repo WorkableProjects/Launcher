@@ -73,6 +73,7 @@ const MAIN_MODULES = Object.freeze([
   { section: 'S6', path: 'main/tray.js', service: null },
   { section: 'S6', path: 'main/hotkey.js', service: null },
   { section: 'S6', path: 'main/tools/status.js', service: null },
+  { section: 'S6', path: 'main/tools/clipboard.js', service: null },
   { section: 'S7', path: 'main/updater/index.js', service: 'updates' },
   { section: 'S8', path: 'main/dock-icon.js', service: 'dock' },
 ]);
@@ -255,6 +256,13 @@ const CHANNELS = Object.freeze({
   // App Status (S6). Pinged from main to avoid CORS.
   'status:ping': { kind: 'invoke', from: 'shell', owner: 'S6', sig: '(urls[]) -> { url, ok, status, ms, checkedAt }[]' },
 
+  // Clipboard history (S6). Off by default, kept in memory only, never written to disk.
+  'clip:getState': { kind: 'invoke', from: 'shell', owner: 'S6', sig: '() -> { enabled, items: { id, text, at }[] }' },
+  'clip:setEnabled': { kind: 'invoke', from: 'shell', owner: 'S6', sig: '(on) -> void   // off also clears the history' },
+  'clip:copy': { kind: 'invoke', from: 'shell', owner: 'S6', sig: '(id) -> void   // puts an item back on the clipboard' },
+  'clip:clear': { kind: 'invoke', from: 'shell', owner: 'S6', sig: '() -> void' },
+  'clip:changed': { kind: 'event', from: 'shell', owner: 'S6', sig: '{ enabled, items }' },
+
   // Updater (S7)
   'updates:getState': { kind: 'invoke', from: 'shell', owner: 'S7', sig: '() -> UpdateState' },
   'updates:check': { kind: 'invoke', from: 'shell', owner: 'S7', sig: '() -> UpdateState' },
@@ -346,11 +354,11 @@ const RENDERER_MODULES = Object.freeze([
 ]);
 
 const TOOLS = Object.freeze([
-  { id: 'chat', section: 'S5', entry: 'renderer/tools/chat/index.js' },
-  { id: 'webhooks', section: 'S5', entry: 'renderer/tools/webhooks/index.js' },
-  { id: 'notes', section: 'S6', entry: 'renderer/tools/notes/index.js' },
-  { id: 'status', section: 'S6', entry: 'renderer/tools/status/index.js' },
-  { id: 'utils', section: 'S6', entry: 'renderer/tools/utils/index.js' },
+  { id: 'chat', section: 'S5', entry: 'renderer/tools/chat/index.js', title: 'AI Chat' },
+  { id: 'webhooks', section: 'S5', entry: 'renderer/tools/webhooks/index.js', title: 'Discord Webhooks' },
+  { id: 'notes', section: 'S6', entry: 'renderer/tools/notes/index.js', title: 'Notes' },
+  { id: 'status', section: 'S6', entry: 'renderer/tools/status/index.js', title: 'App Status' },
+  { id: 'utils', section: 'S6', entry: 'renderer/tools/utils/index.js', title: 'Utilities' },
 ]);
 
 // Renderer bus events (in-page only, never IPC). Payload shapes in brackets.
@@ -362,6 +370,7 @@ const BUS_EVENTS = Object.freeze([
   'intro:start', // {}                  S4
   'intro:done', // { skipped }          S4, also emitted at once when no intro plays
   'home:ready', // {}                   S2, tiles rendered (S4 staggers them in)
+  'tab:opening', // { repo, fromRect }  S2, just before tabs.open from a tile (S4 animates from fromRect)
   'palette:open', // {}                 S6
   'toast', // { text, action?: { label, run } , timeout? }   any section; rendered by the shell
 ]);

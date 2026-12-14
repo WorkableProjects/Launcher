@@ -8,7 +8,7 @@
 //   api    window.launcher (the preload API)
 //   slot   the module's element, or null for modules without a slot
 //   bus    { on(event, cb) -> off, emit(event, payload) }   events: contract BUS_EVENTS
-//   shell  { show(view, opts), current(), openTool(id), tools, toast(opts), setSidebar(open) }
+//   shell  { show(view, opts), current(), openTool(id), tools: { id, title }[], toast(opts), setSidebar(open) }
 
 const C = window.LAUNCHER_CONTRACT;
 const api = window.launcher;
@@ -59,7 +59,7 @@ function setView(view, tool) {
 }
 
 /* ---------- Tools ---------- */
-const toolMeta = C.TOOLS.map((t) => ({ id: t.id, entry: t.entry }));
+const toolMeta = C.TOOLS.map((t) => ({ id: t.id, entry: t.entry, title: t.title }));
 const toolCache = new Map();
 
 async function loadTool(id) {
@@ -150,7 +150,7 @@ const shell = {
   show,
   current: () => ({ ...currentView }),
   openTool,
-  tools: toolMeta.map((t) => t.id),
+  tools: toolMeta.map((t) => ({ id: t.id, title: t.title })),
   toast,
   setSidebar,
 };
