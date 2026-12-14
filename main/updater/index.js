@@ -179,15 +179,11 @@ function register(ctx) {
     every.unref();
 
     // Ready update and the app is quitting for another reason: install without relaunch.
-    let quitHandled = false;
-    app.on('before-quit', (event) => {
-      if (quitHandled || !engine.isReady()) return;
-      quitHandled = true;
-      event.preventDefault();
+    // Runs inside main/index.js's quit coordinator, which waits for it before exiting (S9).
+    ctx.onQuit(async () => {
+      if (!engine.isReady()) return;
       const timeout = new Promise((resolve) => setTimeout(resolve, QUIT_INSTALL_MAX_MS));
-      Promise.race([engine.install({ relaunch: false }), timeout])
-        .catch((e) => ctx.warn('install on quit failed:', e.message))
-        .then(() => app.quit());
+      await Promise.race([engine.install({ relaunch: false }), timeout]).catch((e) => ctx.warn('install on quit failed:', e.message));
     });
   }
 

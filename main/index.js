@@ -9,6 +9,8 @@ const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, ipcMain, protocol, session, shell, nativeTheme, net } = require('electron');
 const C = require('../shared/contract');
 const { createStore } = require('./store');
+const { resolveAppPath } = require('./app-path');
+const { wireQuit } = require('./quit');
 
 const ROOT = path.join(__dirname, '..');
 const SMOKE = process.env.LAUNCHER_SMOKE === '1';
@@ -52,6 +54,7 @@ function getMainWindow() {
 
 /* ---------- IPC router ---------- */
 const handlers = new Map(); // channel -> fn
+const quitTasks = []; // { section, fn } run before the app exits
 
 function err(code, msg) {
   return new Error('[' + code + '] ' + msg);
@@ -161,6 +164,11 @@ function contextFor(section) {
       if (!spec || spec.owner !== section) throw err('FORBIDDEN', section + ' may not emit ' + channel);
       emit(channel, payload);
     },
+    // Async work that must finish before the app exits (capped at 25 s for all tasks together).
+    onQuit(fn) {
+      if (typeof fn !== 'function') throw err('INVALID', 'onQuit needs a function');
+      quitTasks.push({ section, fn });
+    },
     // URL and preload paths for windows and views a section creates.
     shellUrl: C.APP.shellPage,
     preloadPath: (name) => path.join(ROOT, 'preload', name),
@@ -219,7 +227,8 @@ function smokeProbe(wc) {
     r.storeRoundTrip = (await l.store.read('notes.json')).text === 'smoke';
     try { await l.store.read('secrets.json'); r.secretsBlocked = false; } catch (e) { r.secretsBlocked = /FORBIDDEN/.test(e.message); }
     try { await l.store.write('tabs.json', {}); r.errorsCarryCodes = false; } catch (e) { r.errorsCarryCodes = /\\[FORBIDDEN\\]/.test(e.message); }
-    r.repoRootHidden = (await fetch('/package.json').then((x) => x.status, () => 0)) !== 200;
+    const hidden = async (u) => (await fetch(u).then((x) => x.status, () => 0)) !== 200;
+    r.repoRootHidden = (await hidden('/package.json')) && (await hidden('/renderer%2F..%2Fpackage.json')) && (await hidden('/renderer/%2e%2e/main/index.js')) && (await hidden('/renderer%5C..%5Cpackage.json'));
     const faces = await Promise.all(['16px Inter', '600 16px Inter', '500 16px "Space Grotesk"', '700 16px "Space Grotesk"'].map((f) => document.fonts.load(f)));
     r.fontsLoaded = faces.every((list) => list.length > 0 && list.every((face) => face.status === 'loaded'));
     return r;
@@ -252,12 +261,8 @@ function loadModules() {
 function serveApp(request) {
   const url = new URL(request.url);
   if (url.host !== C.APP.host) return new Response('Not found', { status: 404 });
-  const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '');
-  const file = path.normalize(path.join(ROOT, rel));
-  const top = rel.split('/')[0];
-  if (!SERVED_DIRS.includes(top) || !file.startsWith(ROOT + path.sep)) {
-    return new Response('Not found', { status: 404 });
-  }
+  const file = resolveAppPath(ROOT, url.pathname, SERVED_DIRS);
+  if (!file) return new Response('Not found', { status: 404 });
   return net.fetch(pathToFileURL(file).toString());
 }
 
@@ -314,6 +319,7 @@ app.whenReady().then(() => {
   const shellSession = session.fromPartition(C.SHELL_PARTITION);
   shellSession.protocol.handle(C.APP.scheme, serveApp);
   shellSession.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'clipboard-sanitized-write'));
+  shellSession.setPermissionCheckHandler((wc, permission) => permission === 'clipboard-sanitized-write');
 
   loadModules();
   createWindow();
@@ -343,13 +349,6 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin' || SMOKE) app.quit();
 });
 
-// Let queued store writes finish before the process exits.
-let flushed = false;
-app.on('before-quit', (e) => {
-  if (flushed) return;
-  e.preventDefault();
-  store.flush().finally(() => {
-    flushed = true;
-    app.quit();
-  });
-});
+// One quit coordinator (S9): sections register async work with ctx.onQuit (the updater installs a
+// ready update there). Quit waits for all of it (capped), then for queued store writes, then exits.
+wireQuit(app, { tasks: quitTasks, flush: () => store.flush(), warn });
