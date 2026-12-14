@@ -14,7 +14,7 @@ State: the release "Launcher-macOS Version 0.0.1" (pre-release) exists and the t
 - **Or rebuild with the fixed workflow:** move the tag to the latest `app-macOS` commit on your computer: `git fetch origin && git tag -f v0.0.1 origin/app-macOS && git push -f origin v0.0.1`. The new run uploads into the existing release and keeps its title, notes and pre-release flag.
 - Done when: the release shows the DMG, the zip and `latest.json`.
 
-**Next releases:** either way works now. Make the release on GitHub (Releases > Draft a new release, new tag `v<version>`, target `app-macOS`), or push a tag; the workflow uploads into the release if it exists or creates it if not. Set `version` in `package.json` first.
+**Next releases:** let CI create the release: set `version` in `package.json`, push, then push the tag `v<version>` from your computer. Making the release on GitHub first also works now, but is only worth it for a custom title, notes or the pre-release flag. Full steps: `CLAUDE.md` > Releasing the macOS app.
 
 **1.2 Check the release job ran the version check** (Owner or Agent)
 The release job refuses to publish if `package.json` version and the tag differ. If it fails, set `version` to match the tag on `app-macOS`, push, delete the tag (`git push origin :refs/tags/v0.0.1`) and tag again.
