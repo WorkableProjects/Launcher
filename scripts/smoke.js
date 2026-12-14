@@ -45,7 +45,7 @@ child.on('exit', (code) => {
     'no Node in the page': p.node === 'undefined/undefined',
     'store round-trip': p.storeRoundTrip === true,
     'secrets.json unreadable from page': p.secretsBlocked === true,
-    'unbuilt channels reject with NOT_IMPLEMENTED': p.unbuiltReportsNotImplemented === true,
+    'IPC errors carry a code': p.errorsCarryCodes === true,
     'repo root not served': p.repoRootHidden === true,
     'bundled fonts load': p.fontsLoaded === true,
   };

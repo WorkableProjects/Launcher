@@ -365,12 +365,21 @@ const BUS_EVENTS = Object.freeze([
   'toast', // { text, action?: { label, run } , timeout? }   any section; rendered by the shell
 ]);
 
+// Storage keys the vault watches, per repo (plan 3.2). Only these are ever captured.
+// ChemistryWorks: js/lib/storage.js prefixes keys with "cw:" and JSON-encodes values;
+// js/lib/admin-session.js keeps the admin key in sessionStorage, so it is gone after every
+// restart and when the user presses Lock.
+const VAULT_TARGETS = Object.freeze({
+  ChemistryWorks: Object.freeze([{ area: 'session', key: 'cw:adminKey', label: 'Admin key' }]),
+});
+
 // App tabs load this preload (S3 owns it): it reports storage changes over vault:capture.
 const TAB_PRELOAD = 'preload/tab.js';
 
 const CONTRACT = Object.freeze({
   APP,
   TAB_PRELOAD,
+  VAULT_TARGETS,
   isShellUrl,
   SECTIONS,
   MAIN_MODULES,

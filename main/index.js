@@ -218,7 +218,7 @@ function smokeProbe(wc) {
     await l.store.write('notes.json', { v: 1, text: 'smoke' });
     r.storeRoundTrip = (await l.store.read('notes.json')).text === 'smoke';
     try { await l.store.read('secrets.json'); r.secretsBlocked = false; } catch (e) { r.secretsBlocked = /FORBIDDEN/.test(e.message); }
-    try { await l.tabs.list(); r.unbuiltReportsNotImplemented = false; } catch (e) { r.unbuiltReportsNotImplemented = /NOT_IMPLEMENTED/.test(e.message); }
+    try { await l.store.write('tabs.json', {}); r.errorsCarryCodes = false; } catch (e) { r.errorsCarryCodes = /\\[FORBIDDEN\\]/.test(e.message); }
     r.repoRootHidden = (await fetch('/package.json').then((x) => x.status, () => 0)) !== 200;
     const faces = await Promise.all(['16px Inter', '600 16px Inter', '500 16px "Space Grotesk"', '700 16px "Space Grotesk"'].map((f) => document.fonts.load(f)));
     r.fontsLoaded = faces.every((list) => list.length > 0 && list.every((face) => face.status === 'loaded'));

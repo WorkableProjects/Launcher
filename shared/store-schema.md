@@ -78,6 +78,23 @@ type UpdateState = {
 };
 ```
 
+## Release manifest (`latest.json`)
+
+Written by the macOS workflow (S8) and attached to every GitHub Release next to the DMG and zip. Read by the updater (S7) from `https://github.com/WorkableProjects/Launcher/releases/latest/download/latest.json`.
+
+```json
+{
+  "version": "0.2.0",
+  "pubDate": "2026-12-20T18:00:00Z",
+  "notes": "Release notes text (may be empty)",
+  "minimumSystemVersion": "12.0",
+  "zip": { "name": "Itz-Workable-Launcher-0.2.0-universal-mac.zip", "url": "https://github.com/WorkableProjects/Launcher/releases/download/v0.2.0/Itz-Workable-Launcher-0.2.0-universal-mac.zip", "sha256": "<64 hex>", "size": 123456789 },
+  "dmg": { "name": "Itz-Workable-Launcher-0.2.0-universal.dmg", "url": "https://github.com/WorkableProjects/Launcher/releases/download/v0.2.0/Itz-Workable-Launcher-0.2.0-universal.dmg", "sha256": "<64 hex>", "size": 123456789 }
+}
+```
+
+`version` is semver without a leading `v`; the tag is `v<version>`. The zip holds `Itz Workable Launcher.app` at its root.
+
 ## Rules
 
 - A file has exactly one writer. Others read it (renderer files through `store:read`, main files through `ctx.store.read`), never write.
