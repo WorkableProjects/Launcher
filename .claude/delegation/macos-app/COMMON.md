@@ -1,6 +1,6 @@
-# Rules for every wave-1 agent
+# Rules for every wave agent
 
-You are one of four agents working **at the same time in the same checkout** (`/home/user/Launcher`, branch `app-macOS`). The others are building S1, S2, S3 and S8. Read these rules before anything else.
+You are one of four agents working **at the same time in the same checkout** (`/home/user/Launcher`, branch `app-macOS`). Wave 1 (S0, S1, S2, S3, S8) is done and committed; read their reports in `docs/reports/` when you depend on them. Wave 2 agents build S4, S5, S6 and S7 in parallel. Read these rules before anything else.
 
 ## Read first
 1. `docs/macos-app-plan.md` (whole plan; your section is in 9.2, your features in sections 3 to 8)
