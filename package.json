@@ -11,7 +11,10 @@
     "start": "electron .",
     "test": "node --test \"test/**/*.test.js\"",
     "lint": "eslint .",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "build:icons": "node scripts/build-icons.js",
+    "dist": "node scripts/build-icons.js && electron-builder --mac --universal --publish never",
+    "manifest": "node scripts/release-manifest.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

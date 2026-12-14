@@ -1,4 +1,4 @@
-# electron-builder config (S0 base). S8 owns the DMG section, icons and the CI workflow.
+# electron-builder config (S0 base). S8 owns the mac, dmg, extraResources and files entries.
 appId: com.workableprojects.launcher
 productName: Itz Workable Launcher
 copyright: WorkableProjects
@@ -17,18 +17,47 @@ files:
   - branding/**
   - "!**/.gitkeep"
   - "!**/*.md"
+# Runtime Dock images (padded by scripts/build-icons.js) end up in Contents/Resources/dock/.
+extraResources:
+  - from: build/dock
+    to: dock
 asar: true
 mac:
   category: public.app-category.productivity
+  icon: build/icon.icns
   minimumSystemVersion: "12.0"
+  # Spaces become dashes, as in latest.json (scripts/release-manifest.js).
+  artifactName: Itz-Workable-Launcher-${version}-universal-mac.${ext}
   target:
     - target: dmg
       arch: universal
     - target: zip
       arch: universal
   # No Developer ID: ad-hoc signature only (plan section 1).
+  # identity "-" makes app-builder-lib/out/mac/MacTargetHelper.js findSigningIdentity() return an
+  # ad-hoc identity (`qualifier === "-"`) and sign the merged universal app with @electron/osx-sign.
+  # identity null would skip signing and leave an unsigned bundle that Apple Silicon will not launch.
   identity: "-"
   hardenedRuntime: false
   gatekeeperAssess: false
 dmg:
   title: Itz Workable Launcher
+  icon: build/icon.icns
+  artifactName: Itz-Workable-Launcher-${version}-universal.${ext}
+  iconSize: 96
+  iconTextSize: 12
+  # Without build/background.png the default 540 x 380 window is used; build-icons.js writes
+  # build/background.png and background@2x.png (660 x 400 window) when branding/dmg-background.png exists.
+  contents:
+    - x: 150
+      y: 170
+      type: file
+    - x: 390
+      y: 170
+      type: link
+      path: /Applications
+    - x: 270
+      y: 310
+      type: file
+      path: build/dmg-extras/If macOS blocks the app.txt
+      name: If macOS blocks the app.txt

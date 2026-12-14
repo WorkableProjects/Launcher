@@ -28,3 +28,11 @@ Sign-in is local to the device: a name for the greeting, plus an optional fine-g
 ## Run / deploy
 Static files, no build. Locally: `python3 -m http.server` and open http://localhost:8000.
 Deploy: enable GitHub Pages → Source: **GitHub Actions**; `.github/workflows/pages.yml` publishes on every push to `main`.
+
+## macOS app
+A desktop version of the launcher: every WorkableProjects app in one macOS window (macOS 12 or later, Apple Silicon and Intel).
+1. Download the latest `.dmg` from [Releases](https://github.com/WorkableProjects/Launcher/releases/latest).
+2. Open it and drag **Itz Workable Launcher** to **Applications**.
+3. Open the app. If macOS blocks it, go to System Settings > Privacy & Security, scroll down, and click **Open Anyway**.
+
+The app is not signed with a paid Apple Developer ID, so that step is needed once after a manual download. Updates install themselves from inside the app.

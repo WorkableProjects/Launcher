@@ -1,0 +1,7 @@
+If macOS blocks the app
+
+1. Open the app from Applications.
+2. When macOS says it cannot be opened, click Done.
+3. Open System Settings > Privacy & Security.
+4. Scroll down to the message about Itz Workable Launcher.
+5. Click Open Anyway, then confirm. You only need to do this once.
