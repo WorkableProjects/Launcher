@@ -10,10 +10,12 @@ const load = (p) => yaml.load(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 const wf = load('.github/workflows/mac-build.yml');
 const eb = load('electron-builder.yml');
 
-test('workflow triggers: manual run and v* tags only', () => {
+test('workflow triggers: manual run, v* tags, and pushes to app-macOS only (S9)', () => {
   assert.ok('workflow_dispatch' in wf.on);
   assert.deepEqual(wf.on.push.tags, ['v*']);
-  assert.equal(wf.on.push.branches, undefined);
+  // Branch pushes build and inspect only; the release job and the version check stay tag-only.
+  assert.deepEqual(wf.on.push.branches, ['app-macOS']);
+  assert.match(wf.jobs.release.if, /refs\/tags\/v/);
 });
 
 test('workflow runs on macos-latest with read-only permissions; write only in the release job on tags', () => {

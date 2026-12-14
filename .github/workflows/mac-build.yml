@@ -3,6 +3,10 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    # S9: workflow_dispatch only works once this file is on the default branch, and main stays
+    # untouched until the owner merges. Pushes to app-macOS run the build (no release: the release
+    # job runs on tags only).
+    branches: [app-macOS]
 permissions:
   contents: read
 concurrency:
