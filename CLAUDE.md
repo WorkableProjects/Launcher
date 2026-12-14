@@ -27,6 +27,9 @@ Why CI first: the release then always has its files from the same green run, and
 - Design and sections: `docs/macos-app-plan.md`. What is left: `docs/macOSapp/finish-plan.md`. Reports: `docs/reports/`.
 - Contract first: new IPC channels, store files, settings, bus events or modules go into `shared/contract.js` and `shared/store-schema.md` before code. `main/index.js` refuses channels that are not in the contract or not owned by the registering section.
 - Design system only: tokens in `shared/tokens.css`; plain copy (buttons are a verb plus an object, no exclamation marks, no emoji); motion through `--dur-*` and `--ease`; reduced motion respected.
+- Renderer CSS is enforced by `test/s4-motion.test.js`: never use raw durations (e.g. `1.4s`) or easing keywords (e.g. `ease-in-out`)—always use `var(--dur-*)` and `var(--ease)`.
 - Never draw, recolour or edit the logos in `branding/`; the build only scales and centres them.
 - Checks before pushing: `npm run lint`, `npm test`, `npm run smoke`, plus the Electron check for the area you changed (`scripts/check-s1.js`, `check-s3.js`, `check-s4.js`, `check-s6.js`, `check-s7.js`; on Linux most need `NODE_PATH=$(npm root -g) xvfb-run -a node ...`). Every push to `app-macOS` runs the real macOS build and launch check in CI.
+- When running Electron checks from an Electron-hosted terminal or agent, unset `ELECTRON_RUN_AS_NODE` (e.g. `ELECTRON_RUN_AS_NODE= npm run smoke`). If `node_modules/electron/dist` is missing after `npm ci`, run `node node_modules/electron/install.js`.
 - Keep `main` untouched until the merge steps in `docs/macOSapp/finish-plan.md` Phase 7 are done (the Pages workflow would publish the whole repo).
+- Keep `CLAUDE.md` and `AGENTS.md` identical whenever either file is updated, so all agents use the same rules and follow every instruction consistently.
