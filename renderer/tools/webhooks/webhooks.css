@@ -1,0 +1,94 @@
+/* Discord Webhooks (S5). Scoped under .webhooks, tokens only. */
+.webhooks { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100%; background: var(--surface); color: var(--ink); }
+.webhooks .h2 { font: 700 22px/1.15 var(--font-display); letter-spacing: -.01em; margin: 0; }
+.webhooks .lead { margin: 0; font-size: 16px; line-height: 24px; }
+.webhooks .note { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
+.webhooks .note:empty { display: none; }
+.webhooks .who { margin: 0 0 var(--space-1); font: 600 12px/16px var(--font-sans); color: var(--ink-muted); }
+.webhooks label, .webhooks .label { font: 600 13px/18px var(--font-sans); }
+.webhooks .row { display: flex; gap: var(--space-2); align-items: center; }
+
+.webhooks .btn {
+  height: 36px; padding: 0 var(--space-4); cursor: pointer; flex: none;
+  background: var(--action); color: var(--on-action);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
+  font: 600 13px/18px var(--font-sans);
+  transition: opacity var(--dur-press) var(--ease);
+}
+.webhooks .btn:hover { opacity: .88; }
+.webhooks .btn-small { height: 28px; padding: 0 var(--space-2); }
+.webhooks .btn-ghost { background: transparent; color: var(--ink); }
+.webhooks .btn-ghost:hover { background: var(--action); color: var(--on-action); opacity: 1; }
+.webhooks .btn:disabled { opacity: .5; cursor: default; }
+
+.webhooks input[type="text"], .webhooks input[type="password"], .webhooks textarea {
+  width: 100%; background: var(--surface-raised); color: var(--ink);
+  border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm);
+  font: 400 14px/20px var(--font-sans);
+}
+.webhooks input[type="text"], .webhooks input[type="password"] { height: 44px; padding: 0 var(--space-4); }
+.webhooks textarea { padding: var(--space-2) var(--space-4); resize: vertical; }
+.webhooks .field { display: grid; gap: var(--space-1); }
+.webhooks .error-line, .webhooks .result.fail { color: var(--ink); font-weight: 600; }
+
+/* List */
+.webhooks .wh-list { border-right: var(--border-bold) solid var(--line); padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; }
+.webhooks .list-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.webhooks .hooks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.webhooks .hook { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.webhooks .hook-pick {
+  flex: 1; min-width: 0; text-align: left; cursor: pointer; padding: var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink);
+  font: 500 13px/18px var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.webhooks .hook-pick:hover { background: var(--surface-raised); }
+.webhooks .hook-pick[aria-current="true"] { background: var(--action); color: var(--on-action); }
+.webhooks .wh-form, .webhooks .wh-confirm { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm); }
+.webhooks .wh-confirm { flex-basis: 100%; }
+
+/* Main */
+.webhooks .wh-main { padding: var(--space-4) var(--space-6); display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
+.webhooks .composer { display: grid; gap: var(--space-4); max-width: 640px; }
+.webhooks .panel { display: grid; gap: var(--space-4); }
+.webhooks .panel[hidden] { display: none; }
+.webhooks .count { justify-self: end; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+.webhooks .count.over { color: var(--ink); font-weight: 700; text-decoration: underline; }
+.webhooks .wh-empty { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-10) 0; }
+
+.webhooks .segmented { display: inline-flex; justify-self: start; padding: 2px; gap: 2px; background: var(--surface-raised); border-radius: var(--radius-md); border: var(--border-hair) solid var(--hair); }
+.webhooks .segmented button { border: 0; background: transparent; cursor: pointer; font: 600 13px/18px var(--font-sans); padding: 5px 12px; border-radius: var(--radius-sm); color: var(--ink-muted); transition: background-color var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
+.webhooks .segmented button:hover { color: var(--ink); }
+.webhooks .segmented button[aria-checked="true"] { background: var(--action); color: var(--on-action); }
+
+.webhooks .swatches { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.webhooks .swatch { min-width: 36px; height: 36px; padding: 0 var(--space-2); cursor: pointer; border: var(--border-bold) solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: 600 12px/16px var(--font-sans); }
+.webhooks .swatch[aria-checked="true"] { outline: var(--border-bold) solid var(--line); outline-offset: 2px; }
+.webhooks .embed-field { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-4); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-sm); }
+.webhooks .embed-field legend { font: 600 12px/16px var(--font-sans); color: var(--ink-muted); padding: 0 var(--space-1); }
+.webhooks .check { display: flex; align-items: center; gap: var(--space-1); font-weight: 500; }
+.webhooks .add-field { justify-self: start; }
+
+/* Preview */
+.webhooks .preview { display: grid; gap: var(--space-1); padding: var(--space-4); background: var(--surface-raised); border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md); }
+.webhooks .pv-name { margin: 0; font: 700 14px/20px var(--font-sans); }
+.webhooks .pv-text, .webhooks .pv-desc { margin: 0; font-size: 14px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.webhooks .pv-embed { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4); background: var(--surface); border-left: var(--space-1) solid var(--line); border-radius: var(--radius-sm); }
+.webhooks .pv-embed[hidden], .webhooks .preview [hidden] { display: none; }
+.webhooks .pv-title { margin: 0; font: 700 14px/20px var(--font-sans); overflow-wrap: anywhere; }
+.webhooks .pv-fields { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.webhooks .pv-field { display: grid; flex-basis: 100%; font-size: 13px; line-height: 18px; }
+.webhooks .pv-field.inline { flex-basis: auto; }
+.webhooks .pv-line, .webhooks .pv-foot { margin: 0; font-size: 12px; line-height: 16px; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+.webhooks .send-row { display: flex; align-items: center; gap: var(--space-4); }
+
+/* History */
+.webhooks .history { display: grid; gap: var(--space-2); max-width: 760px; }
+.webhooks .sends { list-style: none; margin: 0; padding: 0; display: grid; }
+.webhooks .send { display: grid; grid-template-columns: 110px 140px minmax(0, 1fr) 56px; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-hair) solid var(--hair); font-size: 13px; line-height: 18px; }
+.webhooks .send > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.webhooks .send .when { color: var(--ink-muted); }
+.webhooks .status { font-weight: 700; text-align: right; }
+.webhooks .status.bad { text-decoration: underline; }
+
+@media (max-width: 800px) { .webhooks { grid-template-columns: 220px minmax(0, 1fr); } }
