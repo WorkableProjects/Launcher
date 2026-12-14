@@ -1,80 +1,80 @@
-/* Sidebar (S6). Tokens only. */
-.sb { display: flex; flex-direction: column; min-height: 100%; padding: var(--space-2) 0 var(--space-4); }
+/* Sidebar (S6, v0.0.3). A source list: inset rows, tint for the current place, footer pinned to the bottom.
+   Rows also carry the shared .list-item class (shell.css) for hover and selection. Tokens only. */
+.sb { position: relative; display: flex; flex-direction: column; min-height: 100%; padding: 0 0 var(--space-2); }
+
+/* Selection pill: glides between rows (index.js places it). Rows stay transparent when it is on. */
+.sb-pill {
+  position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-selected);
+  box-shadow: inset 0 1px 0 var(--highlight);
+  opacity: 0;
+  transition: transform var(--dur-tab) var(--ease), width var(--dur-tab) var(--ease), height var(--dur-tab) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.sb-pill.is-on { opacity: 1; }
+.sb-pill.no-anim { transition: none; }
+.sb > :not(.sb-pill) { position: relative; z-index: 1; }
+.sb.has-pill .sb-row[aria-current="page"] { background: transparent; }
+.sb.has-pill .sb-row[aria-current="page"]:hover { background: var(--surface-hover); }
+.sb-row svg { transition: color var(--dur-tab) var(--ease), transform var(--dur-fast) var(--ease); }
+.sb-row:hover svg { transform: translateX(1px); }
+
 .sb-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-2);
+  min-height: 44px; padding: var(--space-2) var(--space-2) var(--space-1) var(--space-4);
 }
-.sb-brand {
-  font: 700 12px/16px var(--font-display); letter-spacing: .04em; text-transform: uppercase;
-  color: var(--ink-muted); padding: 0 var(--space-1);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.sb-collapse {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; padding: 0; flex: none;
-  border: var(--border-hair) solid transparent; border-radius: var(--radius-md);
-  background: transparent; color: var(--ink-muted); cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
-}
-.sb-collapse:hover { background: var(--surface-hover); color: var(--ink); }
+.sb-brand { font: var(--type-ui); font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.sb-list { list-style: none; margin: 0; padding: 0; }
+.sb-list { list-style: none; margin: 0; padding: 0 var(--space-2); display: grid; gap: 1px; }
+.sb-group { margin-top: var(--space-3); }
+.sb-group.is-collapsed .sb-list { display: none; }
+
 .sb-group-bar {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: var(--space-3) 0 var(--space-1); padding: 0 var(--space-3) 0 var(--space-4);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-1); min-height: 24px;
 }
 .sb-group-toggle {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 0;
-  border: 0; background: transparent; color: var(--ink-muted); cursor: pointer;
-  font: 600 11px/16px var(--font-sans); letter-spacing: .04em; text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0;
+  padding: 2px var(--space-2); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-muted); cursor: pointer;
+  font: var(--type-caption);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
 .sb-group-toggle:hover { color: var(--ink); }
+.sb-chevron { display: inline-grid; place-items: center; }
+.sb-chevron svg { width: 12px; height: 12px; transition: transform var(--dur-fast) var(--ease); }
+.sb-group-toggle[aria-expanded="false"] .sb-chevron svg { transform: rotate(-90deg); }
 .sb-group-action {
-  border: 0; background: transparent; color: var(--ink-muted); cursor: pointer;
-  font: 500 11px/16px var(--font-sans); padding: 2px 6px; border-radius: var(--radius-sm);
+  padding: 2px var(--space-2); border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink-muted); cursor: pointer; font: var(--type-caption);
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
+.sb-group-bar:hover .sb-group-action, .sb-group-bar:focus-within .sb-group-action { opacity: 1; }
 .sb-group-action:hover { background: var(--surface-hover); color: var(--ink); }
-.sb-row {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%;
-  padding: var(--space-2) var(--space-4);
-  border: 0; border-left: var(--border-bold) solid transparent; border-radius: 0;
-  background: transparent; color: var(--ink);
-  font: 500 14px/20px var(--font-sans); text-align: left; cursor: pointer;
-  transition: background-color var(--dur-hover) var(--ease);
-}
-.sb-row:hover { background: var(--surface-hover); }
-.sb-row[aria-current="page"] { background: var(--action); color: var(--on-action); border-left-color: var(--line); }
-.sb-row svg { flex: none; }
-.sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-badge {
-  flex: none; font: 600 11px/14px var(--font-sans);
-  padding: 1px 6px; border-radius: var(--radius-pill);
-  background: var(--surface-hover); color: var(--ink-muted);
-}
-.sb-row[aria-current="page"] .sb-badge { background: rgba(255, 255, 255, .2); color: var(--on-action); }
-.sb-sep { height: 0; margin: var(--space-2) var(--space-4); border-top: var(--border-hair) solid var(--hair); }
 
-/* Collapsed icon rail */
-.shell.sidebar-rail .sb-head { justify-content: center; padding: var(--space-1) 0 var(--space-2); }
+/* Row: .sb-row.list-item. Icon is muted until the row is current (shell.css turns it accent). */
+.sb-row { min-height: var(--row-height); padding: 0 var(--space-2); }
+.sb-row svg, .sb-row img { flex: none; width: 16px; height: 16px; }
+.sb-row svg { color: var(--ink-muted); }
+.sb-row img { object-fit: contain; border-radius: var(--radius-sm); }
+.sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Footer: Saved data and Settings, pinned to the bottom. */
+.sb-foot { margin-top: auto; padding-top: var(--space-2); }
+.sb-foot .sb-list { border-top: var(--border-hair) solid var(--hair); padding-top: var(--space-2); }
+.sb-main { padding-top: var(--space-1); }
+
+/* Collapsed icon rail: 36 px icon buttons, a hairline between groups, no labels. */
+.shell.sidebar-rail .sb-head { justify-content: center; padding: var(--space-2) 0 var(--space-1); }
 .shell.sidebar-rail .sb-brand,
 .shell.sidebar-rail .sb-label,
-.shell.sidebar-rail .sb-badge,
 .shell.sidebar-rail .sb-group-bar { display: none; }
-.shell.sidebar-rail .sb-row { justify-content: center; padding: var(--space-2) 0; border-left-width: var(--border-bold); }
-.shell.sidebar-rail .sb-sep { margin: var(--space-2) var(--space-3); }
-
-/* Context menu */
-.sb-menu {
-  position: fixed; z-index: 220; min-width: 170px;
-  padding: var(--space-1);
-  background: var(--surface); color: var(--ink);
-  border: var(--border-bold) solid var(--line); border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
-}
-.sb-menu button {
-  display: block; width: 100%; text-align: left;
-  padding: 6px 10px; border: 0; border-radius: var(--radius-sm);
-  background: transparent; color: var(--ink);
-  font: 500 13px/18px var(--font-sans); cursor: pointer;
-}
-.sb-menu button:hover { background: var(--surface-hover); }
+.shell.sidebar-rail .sb-list { padding: 0 var(--space-3); justify-items: center; gap: var(--space-1); }
+.shell.sidebar-rail .sb-list > li { display: contents; }
+.shell.sidebar-rail .sb-row { width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; }
+.shell.sidebar-rail .sb-group { margin-top: var(--space-2); padding-top: var(--space-2); border-top: var(--border-hair) solid var(--hair); margin-inline: var(--space-3); }
+.shell.sidebar-rail .sb-group .sb-list { padding: 0; }
+.shell.sidebar-rail .sb-group.is-collapsed .sb-list { display: grid; }
+.shell.sidebar-rail .sb-foot .sb-list { border-top-color: transparent; }
+.shell.sidebar-rail .sb-foot { border-top: var(--border-hair) solid var(--hair); margin-inline: var(--space-3); }
+.shell.sidebar-rail .sb-foot .sb-list { padding: var(--space-2) 0 0; }

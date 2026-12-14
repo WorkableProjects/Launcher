@@ -1,6 +1,8 @@
 // Saved data screen and vault notices (S3). Mounts into #data.
 // The wiped-key listener is active from start, even while the view is hidden.
 
+import { initials } from '/renderer/home/logic.js';
+
 const C = window.LAUNCHER_CONTRACT;
 const MIN_PASSPHRASE = 8;
 
@@ -31,6 +33,24 @@ function formatBytes(n) {
 function formatDate(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? 'unknown date' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function emptyIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.6');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const ellipse = document.createElementNS(ns, 'ellipse');
+  ellipse.setAttribute('cx', '12'); ellipse.setAttribute('cy', '6'); ellipse.setAttribute('rx', '8'); ellipse.setAttribute('ry', '3');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', 'M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6');
+  svg.append(ellipse, p);
+  return svg;
 }
 
 function loadCss() {
@@ -89,7 +109,7 @@ export async function mount(ctx) {
 
   /* ---------- View ---------- */
   loadCss();
-  const root = h('div', { class: 'data' });
+  const root = h('div', { class: 'data page' });
   slot.replaceChildren(root);
 
   let rows = [];
@@ -139,16 +159,34 @@ export async function mount(ctx) {
     return key ? vaultByRepo.get(key) : null;
   }
 
+  function logoFor(repo) {
+    const s = slugOf(repo);
+    const hit = titles.find((r) => r && (r.name === repo || slugOf(r.name || '') === s));
+    const mark = h('span', { class: 'data-mark', 'aria-hidden': 'true' });
+    if (hit && hit.logo) {
+      const img = h('img', { src: hit.logo, alt: '' });
+      img.addEventListener('error', () => { mark.replaceChildren(initials(titleFor(repo))); });
+      mark.append(img);
+    } else {
+      mark.textContent = initials(titleFor(repo));
+    }
+    return mark;
+  }
+
   function appRow(row) {
     const title = titleFor(row.repo);
     const v = vaultFor(row);
     const slug = slugOf(row.repo);
-    const card = h('li', { class: 'data-row' });
-    card.append(
-      h('div', { class: 'data-row-head' },
-        h('h3', { class: 'data-row-title', text: title }),
-        h('span', { class: 'data-row-size', text: formatBytes(row.bytes) })),
-    );
+    const li = h('li', { class: 'group-row data-row' });
+
+    const keyCount = v ? v.keys.length : 0;
+    const desc = (v ? keyCount + ' saved ' + (keyCount === 1 ? 'key' : 'keys') + ' · ' : '') + formatBytes(row.bytes);
+    const text = h('div', { class: 'group-row-text' },
+      h('p', { class: 'group-row-label', text: title }),
+      h('p', { class: 'group-row-desc', text: desc }));
+    const extra = h('div', { class: 'data-row-extra' });
+    const actions = h('div', { class: 'group-row-control data-actions' });
+    li.append(h('div', { class: 'data-row-main' }, logoFor(row.repo), text), actions, extra);
 
     if (v && v.keys.length) {
       const ul = h('ul', { class: 'data-keys' });
@@ -156,14 +194,14 @@ export async function mount(ctx) {
         const t = targetFor(v.repo, k.key);
         ul.append(h('li', { text: ((t && t.label) || k.key) + ' saved ' + formatDate(k.savedAt) + (k.present ? ', in use' : '') }));
       }
-      card.append(ul);
+      extra.append(ul);
     } else if (v) {
-      card.append(h('p', { class: 'data-muted', text: 'No saved keys yet.' }));
+      extra.append(h('p', { class: 'data-muted', text: 'No saved keys yet.' }));
     }
 
     if (v) {
       const id = 'auto-' + slug;
-      card.append(
+      extra.append(
         h('div', { class: 'data-switch' },
           h('input', {
             type: 'checkbox', id, checked: v.autoRestore,
@@ -173,71 +211,80 @@ export async function mount(ctx) {
       );
     }
 
-    const actions = h('div', { class: 'data-actions' });
     if (ui.confirmClear === slug) {
+      extra.append(h('p', { class: 'data-confirm', role: 'alert', text: 'Clear ' + title + '? This signs you out and removes its saved data and saved keys.' }));
       actions.append(
-        h('p', { class: 'data-confirm', role: 'alert', text: 'Clear ' + title + '? This signs you out and removes its saved data and saved keys.' }),
-        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, 'aria-label': 'Clear data for ' + title, text: 'Clear data', onclick: () => {
+        h('button', { type: 'button', class: 'btn btn-danger btn-sm', 'data-autofocus': true, 'aria-label': 'Clear data for ' + title, text: 'Clear data', onclick: () => {
           ui.confirmClear = null;
           ui.refocus = ['clear-' + slug, 'first-action'];
           run(() => api.data.clear({ repo: row.repo }), title + ' cleared.');
         } }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmClear = null; ui.refocus = ['clear-' + slug]; render(); } }),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: 'Cancel', onclick: () => { ui.confirmClear = null; ui.refocus = ['clear-' + slug]; render(); } }),
       );
     } else if (ui.confirmForget === slug && v) {
+      extra.append(h('p', { class: 'data-confirm', role: 'alert', text: 'Forget the saved keys for ' + title + '? You stay signed in.' }));
       actions.append(
-        h('p', { class: 'data-confirm', role: 'alert', text: 'Forget the saved keys for ' + title + '? You stay signed in.' }),
-        h('button', { type: 'button', class: 'data-btn data-btn-primary', 'data-autofocus': true, 'aria-label': 'Forget key for ' + title, text: 'Forget key', onclick: () => {
+        h('button', { type: 'button', class: 'btn btn-danger btn-sm', 'data-autofocus': true, 'aria-label': 'Forget key for ' + title, text: 'Forget key', onclick: () => {
           ui.confirmForget = null;
           ui.refocus = ['forget-' + slug, 'clear-' + slug, 'first-action'];
           run(() => api.vault.forget({ repo: v.repo }), 'Saved keys for ' + title + ' forgotten.');
         } }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.confirmForget = null; ui.refocus = ['forget-' + slug]; render(); } }),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', text: 'Cancel', onclick: () => { ui.confirmForget = null; ui.refocus = ['forget-' + slug]; render(); } }),
       );
     } else {
       actions.append(
-        h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Clear data for ' + title, 'data-focus': 'clear-' + slug, text: 'Clear data', onclick: () => {
+        h('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'aria-label': 'Clear data for ' + title, 'data-focus': 'clear-' + slug, text: 'Clear data', onclick: () => {
           ui.confirmClear = slug; ui.confirmForget = null; ui.focus = 'confirm'; render();
         } }),
       );
       if (v && v.keys.length) {
         actions.append(
-          h('button', { type: 'button', class: 'data-btn', 'aria-label': 'Forget saved key for ' + title, 'data-focus': 'forget-' + slug, text: 'Forget saved key', onclick: () => {
+          h('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'aria-label': 'Forget saved key for ' + title, 'data-focus': 'forget-' + slug, text: 'Forget saved key', onclick: () => {
             ui.confirmForget = slug; ui.confirmClear = null; ui.focus = 'confirm'; render();
           } }),
         );
       }
     }
-    card.append(actions);
-    return card;
+    if (!extra.children.length) extra.remove();
+    return li;
   }
 
   function backupSection() {
-    const sec = h('section', { class: 'data-backup', 'aria-labelledby': 'data-backup-h' },
-      h('h2', { id: 'data-backup-h', text: 'Backup' }),
-      h('p', { class: 'data-muted', text: 'The backup holds saved keys and your Anthropic API key. Sign-ins, site data and Discord webhooks are not included.' }),
+    const head = h('div', { class: 'section-head' },
+      h('div', {},
+        h('h2', { id: 'data-backup-h', class: 'section-title', text: 'Backup' }),
+        h('p', { class: 'section-desc', text: 'The backup holds saved keys and your Anthropic API key. Sign-ins, site data and Discord webhooks are not included.' })),
     );
+    const sec = h('section', { class: 'section data-backup', 'aria-labelledby': 'data-backup-h' }, head);
+    const grp = h('div', { class: 'group' });
+    sec.append(grp);
     const mode = ui.backup;
     if (!mode) {
-      sec.append(h('div', { class: 'data-actions' },
-        h('button', { type: 'button', class: 'data-btn', 'data-focus': 'export', text: 'Export backup', onclick: () => { ui.backup = 'export'; ui.focus = 'form'; render(); } }),
-        h('button', { type: 'button', class: 'data-btn', 'data-focus': 'import', text: 'Import backup', onclick: () => { ui.backup = 'import'; ui.focus = 'form'; render(); } }),
-      ));
+      grp.append(h('div', { class: 'group-row' },
+        h('div', { class: 'group-row-text' },
+          h('p', { class: 'group-row-label', text: 'Encrypted backup' }),
+          h('p', { class: 'group-row-desc', text: 'Protected with a passphrase you choose.' })),
+        h('div', { class: 'group-row-control data-actions' },
+          h('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-focus': 'export', text: 'Export backup', onclick: () => { ui.backup = 'export'; ui.focus = 'form'; render(); } }),
+          h('button', { type: 'button', class: 'btn btn-secondary btn-sm', 'data-focus': 'import', text: 'Import backup', onclick: () => { ui.backup = 'import'; ui.focus = 'form'; render(); } }),
+        )));
       return sec;
     }
     const exporting = mode === 'export';
-    const pass = h('input', { type: 'password', id: 'data-pass', autocomplete: exporting ? 'new-password' : 'current-password', minLength: MIN_PASSPHRASE, required: true, 'data-autofocus': true });
-    const confirm = exporting ? h('input', { type: 'password', id: 'data-pass2', autocomplete: 'new-password', minLength: MIN_PASSPHRASE, required: true }) : null;
-    const err = h('p', { class: 'data-error', role: 'alert' });
+    const pass = h('input', { type: 'password', class: 'input', id: 'data-pass', autocomplete: exporting ? 'new-password' : 'current-password', minLength: MIN_PASSPHRASE, required: true, 'data-autofocus': true });
+    const confirm = exporting ? h('input', { type: 'password', class: 'input', id: 'data-pass2', autocomplete: 'new-password', minLength: MIN_PASSPHRASE, required: true }) : null;
+    const err = h('p', { class: 'field-error data-error', role: 'alert' });
     const form = h('form', { class: 'data-form', novalidate: true },
-      h('label', { for: 'data-pass', text: exporting ? 'Passphrase (at least 8 characters)' : 'Passphrase of the backup' }),
-      pass,
-      confirm && h('label', { for: 'data-pass2', text: 'Repeat passphrase' }),
-      confirm,
+      h('div', { class: 'field' },
+        h('label', { class: 'field-label', for: 'data-pass', text: exporting ? 'Passphrase (at least 8 characters)' : 'Passphrase of the backup' }),
+        pass),
+      confirm && h('div', { class: 'field' },
+        h('label', { class: 'field-label', for: 'data-pass2', text: 'Repeat passphrase' }),
+        confirm),
       err,
       h('div', { class: 'data-actions' },
-        h('button', { type: 'submit', class: 'data-btn data-btn-primary', text: exporting ? 'Export backup' : 'Import backup' }),
-        h('button', { type: 'button', class: 'data-btn', text: 'Cancel', onclick: () => { ui.backup = null; ui.refocus = [exporting ? 'export' : 'import']; render(); } }),
+        h('button', { type: 'submit', class: 'btn btn-primary', text: exporting ? 'Export backup' : 'Import backup' }),
+        h('button', { type: 'button', class: 'btn btn-ghost', text: 'Cancel', onclick: () => { ui.backup = null; ui.refocus = [exporting ? 'export' : 'import']; render(); } }),
       ),
     );
     form.addEventListener('submit', (e) => {
@@ -253,19 +300,26 @@ export async function mount(ctx) {
         run(() => api.data.import({ passphrase }), (r) => (r && r.imported ? 'Backup imported.' : null));
       }
     });
-    sec.append(form);
+    grp.append(h('div', { class: 'group-row data-form-row' }, form));
     return sec;
   }
 
   function render() {
-    const kids = [h('h1', { class: 'data-title', text: 'Saved data' })];
-    if (ui.notice) kids.push(h('p', { class: ui.notice.error ? 'data-error' : 'data-notice', role: ui.notice.error ? 'alert' : 'status', text: ui.notice.text }));
+    const kids = [h('header', { class: 'page-head' },
+      h('div', {},
+        h('h1', { class: 'page-title data-title', text: 'Saved data' }),
+        h('p', { class: 'page-desc', text: 'What each app keeps in the launcher: saved keys and site data.' })))];
+    if (ui.notice) kids.push(h('p', { class: ui.notice.error ? 'data-error data-banner' : 'data-notice data-banner', role: ui.notice.error ? 'alert' : 'status', text: ui.notice.text }));
     if (rows.length) {
-      kids.push(h('ul', { class: 'data-list', 'aria-label': 'Apps with saved data' }, rows.map(appRow)));
+      kids.push(h('section', { class: 'section', 'aria-label': 'Apps with saved data' },
+        h('ul', { class: 'group data-list' }, rows.map(appRow))));
     } else {
-      kids.push(h('div', { class: 'data-empty' },
-        h('p', { text: 'No saved data yet. Open an app to start.' }),
-        h('button', { type: 'button', class: 'data-btn data-btn-primary', text: 'Go home', onclick: () => shell.show('home') })));
+      kids.push(h('section', { class: 'section' },
+        h('div', { class: 'empty-state' },
+          emptyIcon(),
+          h('p', { class: 'empty-state-title', text: 'No saved data yet' }),
+          h('p', { class: 'empty-state-desc', text: 'Open an app to start. Its saved keys and site data show up here.' }),
+          h('button', { type: 'button', class: 'btn btn-secondary', text: 'Go home', onclick: () => shell.show('home') }))));
     }
     kids.push(backupSection());
     root.replaceChildren(...kids);

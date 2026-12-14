@@ -272,6 +272,25 @@ function emptySlot(slot, id) {
   }
 }
 
+/* ---------- Spotlight (v0.0.3) ----------
+   Surfaces that catch light under the pointer (.spot, .card, .group, .empty-state, Home tiles)
+   read --mx/--my; one delegated listener writes them, once per frame. */
+const SPOT = '.spot, .card, .group, .empty-state, #home .tile';
+let spotFrame = 0;
+let spotEvent = null;
+document.addEventListener('pointermove', (e) => {
+  spotEvent = e;
+  if (spotFrame) return;
+  spotFrame = requestAnimationFrame(() => {
+    spotFrame = 0;
+    const t = spotEvent && spotEvent.target instanceof Element ? spotEvent.target.closest(SPOT) : null;
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    t.style.setProperty('--mx', Math.round(spotEvent.clientX - r.left) + 'px');
+    t.style.setProperty('--my', Math.round(spotEvent.clientY - r.top) + 'px');
+  });
+}, { passive: true });
+
 if (!api || !C) {
   document.body.textContent = 'The launcher could not start: preload or contract missing.';
 } else {

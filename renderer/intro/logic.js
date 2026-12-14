@@ -3,7 +3,6 @@ import { greeting } from '../home/logic.js';
 
 export const MIN = 60 * 1000;
 export const DAY = 24 * 60 * MIN;
-export const NONE_WITHIN_MS = 30 * MIN; // strictly less than this since the last launch: no intro
 export const WELCOME_AFTER_MS = 7 * DAY; // this long or more since the last launch: Welcome back
 export const INTRO_SETTINGS = ['full', 'short', 'off'];
 
@@ -19,13 +18,13 @@ function lastLaunchMs(state) {
 
 // -> 'full' | 'welcome' | 'quick' | 'none'
 // state: the previous launch-state.json (or null). now: ms since epoch.
+// An intro always plays unless the setting is 'off'; a quick relaunch gets the Quick one.
 export function chooseIntro({ state, setting, now }) {
   const mode = normalizeSetting(setting);
   if (mode === 'off') return 'none';
   const last = lastLaunchMs(state);
   if (last === null) return mode === 'short' ? 'welcome' : 'full';
   const elapsed = now - last;
-  if (elapsed < NONE_WITHIN_MS) return 'none';
   if (elapsed >= WELCOME_AFTER_MS) return 'welcome';
   return 'quick';
 }
@@ -38,6 +37,17 @@ export function nextLaunchState(state, intro, now) {
   const count = Number.isFinite(prev.launchCount) && prev.launchCount >= 0 ? Math.floor(prev.launchCount) : 0;
   const lastShown = intro === 'full' ? iso : (typeof prev.lastIntroShownAt === 'string' ? prev.lastIntroShownAt : null);
   return { v: 1, firstRunAt: first, lastLaunchAt: iso, lastIntroShownAt: lastShown, launchCount: count + 1, lastIntro: intro };
+}
+
+// Time of day for the sky behind the mark. Hours wrap mod 24; anything that is not a number is afternoon.
+// morning 5-11, afternoon 12-16, evening 17-20, night 21-4 (Home's greeting words use their own cut-offs).
+export function daypart(hour) {
+  if (typeof hour !== 'number' || !Number.isFinite(hour)) return 'afternoon';
+  const h = ((Math.floor(hour) % 24) + 24) % 24;
+  if (h >= 5 && h <= 11) return 'morning';
+  if (h >= 12 && h <= 16) return 'afternoon';
+  if (h >= 17 && h <= 20) return 'evening';
+  return 'night';
 }
 
 // "Good morning, Alex" (Home's greeting words); no name -> just the greeting.

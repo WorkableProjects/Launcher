@@ -1,11 +1,11 @@
-// Sidebar (S6): Workspace, System & Integrations, Pinned & Recent apps, and rail collapse.
+// Sidebar (S6): workspace tools, Integrations, Pinned & Recent apps, a pinned footer, and rail collapse.
 import { touchRecent, removeRecent, togglePinned, activeRepo, normalizeUiState, recentRows, currentKey } from './logic.js';
-import { icon } from './icons.js';
+import { icon, appMark } from './icons.js';
 import { openToolSafe, openApp, readRepos } from './nav.js';
 
 const WRITE_MS = 300;
 const WORKSPACE_TOOLS = ['chat', 'notes', 'utils'];
-const SYSTEM_TOOLS = ['webhooks', 'status'];
+const INTEGRATION_TOOLS = ['webhooks', 'status'];
 
 function loadCss() {
   const link = document.createElement('link');
@@ -33,6 +33,7 @@ export async function mount(ctx) {
       scheduleWrite();
     }
     markCurrent();
+    refreshRepos();
   });
   bus.on('home:ready', () => refreshRepos());
   bus.on('sidebar:reset', () => {
@@ -76,11 +77,11 @@ export async function mount(ctx) {
   head.className = 'sb-head';
   const brand = document.createElement('span');
   brand.className = 'sb-brand';
-  brand.textContent = 'Launcher';
+  brand.textContent = 'Itz Workable';
   const collapseBtn = document.createElement('button');
   collapseBtn.type = 'button';
-  collapseBtn.className = 'sb-collapse';
-  collapseBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M6 2.5v11"/></svg>';
+  collapseBtn.className = 'icon-btn sb-collapse';
+  collapseBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg>';
   collapseBtn.addEventListener('click', () => {
     ui.sidebarRail = !ui.sidebarRail;
     ui.sidebarOpen = true;
@@ -102,36 +103,43 @@ export async function mount(ctx) {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sb-row';
+    b.className = 'sb-row list-item';
     b.dataset.key = key;
     b.title = label;
+    b.setAttribute('aria-label', label); // the label is hidden in rail mode
     const span = document.createElement('span');
     span.className = 'sb-label';
     span.textContent = label;
-    b.append(icon(iconName), span);
-    if (opts.badge) {
-      const badge = document.createElement('span');
-      badge.className = 'sb-badge';
-      badge.textContent = opts.badge;
-      b.append(badge);
-    }
+    b.append(opts.logo ? appMark(opts.logo, 'sb-logo') : icon(iconName), span);
     b.addEventListener('click', run);
-    if (opts.onContext) b.addEventListener('contextmenu', opts.onContext);
+    if (opts.onContext) b.addEventListener('contextmenu', (e) => opts.onContext(e, b));
     li.append(b);
     return li;
   }
 
+  function makeList(label) {
+    const list = document.createElement('ul');
+    list.className = 'sb-list';
+    if (label) list.setAttribute('aria-label', label);
+    return list;
+  }
+
   function makeGroup(id, title, actionOpts) {
     const wrap = document.createElement('div');
+    wrap.className = 'sb-group';
     const bar = document.createElement('div');
     bar.className = 'sb-group-bar';
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'sb-group-toggle';
     toggle.id = 'sb-group-' + id;
-    toggle.textContent = title;
-    const list = document.createElement('ul');
-    list.className = 'sb-list';
+    const text = document.createElement('span');
+    text.textContent = title;
+    const chev = document.createElement('span');
+    chev.className = 'sb-chevron';
+    chev.append(icon('chevron'));
+    toggle.append(text, chev);
+    const list = makeList();
     list.setAttribute('aria-labelledby', toggle.id);
     toggle.addEventListener('click', () => {
       ui.collapsedGroups[id] = !ui.collapsedGroups[id];
@@ -144,6 +152,7 @@ export async function mount(ctx) {
       act.type = 'button';
       act.className = 'sb-group-action';
       act.textContent = actionOpts.label;
+      if (actionOpts.aria) act.setAttribute('aria-label', actionOpts.aria);
       act.addEventListener('click', actionOpts.run);
       bar.append(act);
     }
@@ -152,30 +161,30 @@ export async function mount(ctx) {
   }
 
   const toolsById = new Map(shell.tools.map((t) => [t.id, t]));
-  const workspaceGroup = makeGroup('workspace', 'Workspace');
-  workspaceGroup.list.append(row('home', 'Home', 'home', () => shell.show('home')));
+  const toolRow = (t) => row('tool:' + t.id, t.title, TOOL_ICON[t.id] || 'app', () => openToolSafe(shell, t.id));
+
+  const mainWrap = document.createElement('div');
+  mainWrap.className = 'sb-main';
+  const mainList = makeList('Workspace');
+  mainList.append(row('home', 'Home', 'home', () => shell.show('home')));
   for (const id of WORKSPACE_TOOLS) {
     const t = toolsById.get(id);
-    if (t) workspaceGroup.list.append(row('tool:' + t.id, t.title, TOOL_ICON[t.id] || 'app', () => openToolSafe(shell, t.id)));
+    if (t) mainList.append(toolRow(t));
   }
+  mainWrap.append(mainList);
 
-  const sep1 = document.createElement('div');
-  sep1.className = 'sb-sep';
-  sep1.setAttribute('role', 'separator');
-
-  const systemGroup = makeGroup('system', 'System & Integrations');
-  for (const id of SYSTEM_TOOLS) {
+  const integrationsGroup = makeGroup('integrations', 'Integrations');
+  for (const id of INTEGRATION_TOOLS) {
     const t = toolsById.get(id);
-    if (t) systemGroup.list.append(row('tool:' + t.id, t.title, TOOL_ICON[t.id] || 'app', () => openToolSafe(shell, t.id)));
+    if (t) integrationsGroup.list.append(toolRow(t));
   }
-  systemGroup.list.append(row('data', 'Saved data', 'data', () => shell.show('data')));
-  systemGroup.list.append(row('settings', 'Settings', 'settings', () => shell.show('settings')));
 
   const pinnedGroup = makeGroup('pinned', 'Pinned');
   pinnedGroup.wrap.hidden = true;
 
   const recentGroup = makeGroup('recent', 'Recent', {
     label: 'Clear',
+    aria: 'Clear recent apps',
     run: () => {
       ui.recentApps = [];
       scheduleWrite();
@@ -184,33 +193,49 @@ export async function mount(ctx) {
   });
   recentGroup.wrap.hidden = true;
 
-  root.append(workspaceGroup.wrap, sep1, systemGroup.wrap, pinnedGroup.wrap, recentGroup.wrap);
+  const foot = document.createElement('div');
+  foot.className = 'sb-foot';
+  const footList = makeList('Library');
+  footList.append(row('data', 'Saved data', 'data', () => shell.show('data')));
+  footList.append(row('settings', 'Settings', 'settings', () => shell.show('settings')));
+  foot.append(footList);
+
+  root.append(mainWrap, integrationsGroup.wrap, pinnedGroup.wrap, recentGroup.wrap, foot);
 
   function applyGroupStates() {
-    for (const g of [workspaceGroup, systemGroup, pinnedGroup, recentGroup]) {
+    requestAnimationFrame(() => placePill());
+    for (const g of [integrationsGroup, pinnedGroup, recentGroup]) {
       const collapsed = Boolean(ui.collapsedGroups[g.id]);
-      g.list.hidden = collapsed;
+      g.wrap.classList.toggle('is-collapsed', collapsed);
       g.toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
   }
 
-  function closeContextMenu() {
-    if (activeMenu) {
-      activeMenu.remove();
-      activeMenu = null;
-    }
+  let menuTrigger = null;
+  function closeContextMenu(restoreFocus) {
+    if (!activeMenu) return;
+    activeMenu.remove();
+    activeMenu = null;
+    const t = menuTrigger;
+    menuTrigger = null;
+    if (restoreFocus && t && t.isConnected) t.focus();
   }
-  document.addEventListener('click', closeContextMenu);
+  document.addEventListener('click', () => closeContextMenu(false));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeContextMenu();
+    if (e.key === 'Escape' && activeMenu) {
+      e.preventDefault();
+      closeContextMenu(true);
+    }
   });
 
-  function showAppContextMenu(e, r, isRecent) {
+  function showAppContextMenu(e, trigger, r, isRecent) {
     e.preventDefault();
-    closeContextMenu();
+    closeContextMenu(false);
+    menuTrigger = trigger;
     const menu = document.createElement('div');
-    menu.className = 'sb-menu';
+    menu.className = 'menu';
     menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', r.title);
     const isPinned = ui.pinnedApps.includes(r.repo);
     const items = [
       {
@@ -240,15 +265,31 @@ export async function mount(ctx) {
       btn.setAttribute('role', 'menuitem');
       btn.textContent = it.label;
       btn.addEventListener('click', () => {
-        closeContextMenu();
+        closeContextMenu(false);
         it.run();
       });
       menu.append(btn);
     }
-    menu.style.left = Math.min(e.clientX, window.innerWidth - 180) + 'px';
-    menu.style.top = Math.min(e.clientY, window.innerHeight - 120) + 'px';
+    menu.addEventListener('keydown', (ev) => {
+      const btns = [...menu.querySelectorAll('[role="menuitem"]')];
+      const i = btns.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown') btns[(i + 1) % btns.length].focus();
+      else if (ev.key === 'ArrowUp') btns[(i - 1 + btns.length) % btns.length].focus();
+      else if (ev.key === 'Home') btns[0].focus();
+      else if (ev.key === 'End') btns[btns.length - 1].focus();
+      else if (ev.key === 'Tab') closeContextMenu(true);
+      else return;
+      ev.preventDefault();
+    });
+    // From the keyboard (Shift+F10) the event has no pointer position: anchor to the row.
+    const box = trigger.getBoundingClientRect();
+    const x = e.clientX || box.left + 24;
+    const y = e.clientY || box.bottom;
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - 200)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - 128)) + 'px';
     document.body.append(menu);
     activeMenu = menu;
+    menu.querySelector('[role="menuitem"]').focus();
   }
 
   function markCurrent() {
@@ -257,25 +298,66 @@ export async function mount(ctx) {
       if (b.dataset.key === key) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     }
+    placePill();
   }
+
+  // The selection pill (v0.0.3): one tinted shape that glides to the current row instead of rows
+  // swapping backgrounds. Hidden when the current row is not visible (collapsed group, app tab
+  // with no row). The first placement does not animate.
+  const pill = document.createElement('div');
+  pill.className = 'sb-pill';
+  pill.setAttribute('aria-hidden', 'true');
+  root.prepend(pill);
+  root.classList.add('has-pill');
+  let pillPlaced = false;
+  function placePill() {
+    const cur = root.querySelector('.sb-row[aria-current="page"]');
+    const visible = cur && cur.offsetParent !== null && cur.getClientRects().length > 0;
+    if (!visible) {
+      pill.classList.remove('is-on');
+      return;
+    }
+    const base = root.getBoundingClientRect();
+    const r = cur.getBoundingClientRect();
+    if (!pillPlaced) pill.classList.add('no-anim');
+    pill.style.width = r.width + 'px';
+    pill.style.height = r.height + 'px';
+    pill.style.transform = 'translate(' + Math.round(r.left - base.left) + 'px, ' + Math.round(r.top - base.top) + 'px)';
+    pill.classList.add('is-on');
+    if (!pillPlaced) {
+      pillPlaced = true;
+      requestAnimationFrame(() => pill.classList.remove('no-anim'));
+    }
+  }
+  new ResizeObserver(() => placePill()).observe(root);
+  document.getElementById('sidebar').addEventListener('transitionend', (e) => {
+    if (e.propertyName === 'width') placePill();
+  });
 
   function renderQuickAccess() {
     const pinned = recentRows(ui.pinnedApps, repos, 10);
     pinnedGroup.list.replaceChildren(
-      ...pinned.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { onContext: (e) => showAppContextMenu(e, r, false) })),
+      ...pinned.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, false) })),
     );
     pinnedGroup.wrap.hidden = pinned.length === 0;
 
     const recent = recentRows(ui.recentApps, repos);
     recentGroup.list.replaceChildren(
-      ...recent.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { onContext: (e) => showAppContextMenu(e, r, true) })),
+      ...recent.map((r) => row('app:' + r.repo, r.title, 'app', () => openApp(api, shell, r), { logo: r.logo, onContext: (e, b) => showAppContextMenu(e, b, r, true) })),
     );
     recentGroup.wrap.hidden = recent.length === 0;
     markCurrent();
   }
 
+  // Home rewrites repo-cache.json (new logos, new apps) after it loads. Re-render only when the
+  // list really changed, so focus on a clicked row is not lost.
+  let repoSig = null;
   async function refreshRepos() {
-    repos = await readRepos(api);
+    const next = await readRepos(api);
+    const sig = next.map((r) => r.name + '|' + (r.title || '') + '|' + (r.logo || '')).join('\n');
+    if (sig === repoSig) return;
+    repoSig = sig;
+    repos = next;
     renderQuickAccess();
   }
 

@@ -21,21 +21,21 @@ test('chooseIntro: no state is the first launch', async () => {
 test('chooseIntro: table and boundaries', async () => {
   const { chooseIntro } = await load('logic.js');
   const pick = (ms) => chooseIntro({ state: ago(ms), setting: 'full', now: NOW });
-  assert.equal(pick(0), 'none');
-  assert.equal(pick(30 * MIN - 1), 'none');
-  assert.equal(pick(30 * MIN), 'quick'); // exactly 30 minutes: back in the quick band
+  assert.equal(pick(0), 'quick'); // a relaunch always plays something: Quick
+  assert.equal(pick(30 * MIN - 1), 'quick');
+  assert.equal(pick(30 * MIN), 'quick');
   assert.equal(pick(DAY), 'quick');
   assert.equal(pick(7 * DAY - 1), 'quick');
   assert.equal(pick(7 * DAY), 'welcome'); // exactly 7 days: welcome back
   assert.equal(pick(30 * DAY), 'welcome');
 });
 
-test('chooseIntro: setting short never plays Full, off plays nothing', async () => {
+test('chooseIntro: setting short never plays Full, only off plays nothing', async () => {
   const { chooseIntro } = await load('logic.js');
   assert.equal(chooseIntro({ state: null, setting: 'short', now: NOW }), 'welcome');
   assert.equal(chooseIntro({ state: ago(DAY), setting: 'short', now: NOW }), 'quick');
   assert.equal(chooseIntro({ state: ago(8 * DAY), setting: 'short', now: NOW }), 'welcome');
-  assert.equal(chooseIntro({ state: ago(MIN), setting: 'short', now: NOW }), 'none');
+  assert.equal(chooseIntro({ state: ago(MIN), setting: 'short', now: NOW }), 'quick');
   for (const s of [null, ago(MIN), ago(DAY), ago(9 * DAY)]) assert.equal(chooseIntro({ state: s, setting: 'off', now: NOW }), 'none');
   assert.equal(chooseIntro({ state: null, setting: 'bogus', now: NOW }), 'full');
 });
@@ -68,6 +68,17 @@ test('greetingLine uses Home wording and the name', async () => {
   assert.equal(greetingLine(undefined, 2), 'Good night');
 });
 
+test('daypart: boundaries, wrapping and bad input', async () => {
+  const { daypart } = await load('logic.js');
+  const want = { 0: 'night', 4: 'night', 5: 'morning', 11: 'morning', 12: 'afternoon', 16: 'afternoon', 17: 'evening', 20: 'evening', 21: 'night', 23: 'night' };
+  for (const [h, d] of Object.entries(want)) assert.equal(daypart(Number(h)), d, 'hour ' + h);
+  assert.equal(daypart(24), 'night'); // wraps mod 24
+  assert.equal(daypart(29), 'morning');
+  assert.equal(daypart(-1), 'night');
+  assert.equal(daypart(11.9), 'morning');
+  for (const bad of [NaN, Infinity, undefined, null, 'x']) assert.equal(daypart(bad), 'afternoon');
+});
+
 test('wipe polygon: empty at 0, covers the box at 200, same shape throughout', async () => {
   const { wipePolygon } = await load('logic.js');
   const nums = (s) => s.match(/-?\d+(?:\.\d+)?/g).map(Number);
@@ -87,9 +98,10 @@ test('timings: each sequence is within 10% of the plan and phases are ordered', 
   const near = (v, want) => assert.ok(Math.abs(v - want) <= want * 0.1, v + ' vs ' + want);
   near(T.FULL.total, 6000);
   near(T.WELCOME.total, 2500);
-  near(T.QUICK.total, 900);
+  near(T.QUICK.total, 1400); // Quick plays on every relaunch: at most about 1.4 s
 
   const f = T.FULL;
+  assert.ok(f.sky[0] === 0 && f.sky[1] <= f.skyOut[0] && f.skyOut[1] <= f.steps[0], 'sky is the first beat and clears before the steps');
   const order = [f.blankEnd, f.wipe[0], f.wipe[1], f.steps[0], f.steps[1], f.name[0], f.name[1], f.tagline[1], f.exitStart, f.fadeStart, f.total];
   assert.equal(f.wipe[0], f.blankEnd);
   assert.equal(f.steps[0], f.wipe[1]);
@@ -102,14 +114,18 @@ test('timings: each sequence is within 10% of the plan and phases are ordered', 
   assert.ok(f.steps[0] + 4 * T.STEP_EVERY_MS + T.STEP_FADE_MS <= f.steps[1] + 100);
 
   const w = T.WELCOME;
+  assert.ok(w.sky[0] === 0 && w.sky[1] <= w.greeting[1]);
   assert.ok(w.wipe[1] <= w.greeting[0] && w.greeting[1] <= w.exitStart && w.exitStart <= w.fadeStart);
   assert.ok(w.fadeStart + w.fadeMs <= w.total);
   assert.equal(w.wipe[1] - w.wipe[0], 600);
 
   const q = T.QUICK;
-  assert.ok(q.fadeUp[1] <= q.exitStart && q.exitStart <= q.fadeStart);
+  assert.ok(q.sky[1] <= q.exitStart);
+  assert.ok(q.fadeUp[1] <= q.greeting[1] && q.nightFadeUp[1] <= q.exitStart && q.greeting[1] <= q.exitStart);
+  assert.ok(q.exitStart <= q.fadeStart);
+  assert.ok(q.exitStart + q.exitMove <= q.total);
   assert.ok(q.fadeStart + q.fadeMs <= q.total);
-  assert.equal(q.fadeUp[1] - q.fadeUp[0], 300);
+  assert.ok(q.total <= 1400);
 
   assert.equal(T.REDUCED.fadeMs, 200);
   assert.deepEqual(T.REDUCED.hold, { full: 1200, welcome: 800, quick: 300 });

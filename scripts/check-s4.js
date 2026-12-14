@@ -109,7 +109,9 @@ async function main() {
     ({ app, page } = await launch(dir));
     await sleep(600);
     i = await info(page);
-    check('relaunch within 30 minutes plays None', i.kind === 'none' && !i.overlay && i.done === 'played' && i.count === 1, JSON.stringify(i));
+    check('relaunch within 30 minutes plays Quick', i.kind === 'quick' && i.count <= 1, JSON.stringify(i));
+    check('relaunch sets the daypart', /^(morning|afternoon|evening|night)$/.test(await page.evaluate(() => document.documentElement.dataset.introDaypart || '')));
+    check('relaunch Quick ends by itself', await waitFor(page, () => document.documentElement.dataset.introDone === 'played', 3000));
     await app.close();
   });
 

@@ -23,6 +23,7 @@ const ICONS = {
   lockOpen: ['M6 11h12v9H6z', 'M8 11V8a4 4 0 0 1 7.5-2'],
   alert: ['M12 4l9 16H3z', 'M12 10v4', 'M12 17.5v.5'],
   external: ['M14 5h5v5', 'M10 14L19 5', 'M19 13v6H5V5h6'],
+  search: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M20 20l-4-4'],
 };
 
 export function icon(name) {
@@ -32,9 +33,9 @@ export function icon(name) {
   svg.setAttribute('height', '16');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'square');
-  svg.setAttribute('stroke-linejoin', 'miter');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   for (const d of ICONS[name]) {
@@ -46,7 +47,7 @@ export function icon(name) {
 }
 
 export function iconButton(name, label, onClick) {
-  const b = el('button', { type: 'button', class: 'ts-btn', 'aria-label': label, title: label });
+  const b = el('button', { type: 'button', class: 'icon-btn ts-btn', 'aria-label': label, title: label });
   b.append(icon(name));
   b.addEventListener('click', onClick);
   return b;

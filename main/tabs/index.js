@@ -123,6 +123,8 @@ function createView(tab) {
   const preload = ctx.preloadPath('tab.js');
   if (fs.existsSync(preload)) webPreferences.preload = preload;
   const view = new electron.WebContentsView({ webPreferences });
+  // v0.0.3: app tabs sit inside the rounded content well; match its corner (--radius-well).
+  if (typeof view.setBorderRadius === 'function') view.setBorderRadius(12);
   tab.view = view;
   tab.session = sess;
   tab.crashed = false;

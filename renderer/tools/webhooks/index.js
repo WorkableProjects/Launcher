@@ -36,13 +36,13 @@ function field(label, control, cls) {
   const wrap = el('div', 'field ' + (cls || ''));
   const id = 'wh-' + ++uid;
   control.id = id;
-  const l = el('label', null, label);
+  const l = el('label', 'field-label', label);
   l.htmlFor = id;
   wrap.append(l, control);
   return wrap;
 }
 function input(type, value, onInput, max) {
-  const i = el('input');
+  const i = el('input', 'input');
   i.type = type;
   i.value = value || '';
   i.autocomplete = 'off';
@@ -52,7 +52,7 @@ function input(type, value, onInput, max) {
   return i;
 }
 function textarea(value, onInput, rows, max) {
-  const t = el('textarea');
+  const t = el('textarea', 'textarea');
   t.rows = rows;
   t.value = value || '';
   if (max) t.maxLength = max;
@@ -70,6 +70,27 @@ function brandColors() {
     ['White', '#ffffff'],
   ];
 }
+
+// Small stroke icon, built with DOM calls.
+function icon(paths) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const d of paths) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+  }
+  return svg;
+}
+const SEND_ICON = ['M22 2L11 13', 'M22 2l-7 20-4-9-9-4 20-7z'];
 
 function timeText(iso) {
   const d = new Date(iso);
@@ -156,19 +177,45 @@ export const tool = {
     }
 
     /* ---------- layout ---------- */
-    const listBox = el('aside', 'wh-list');
-    listBox.setAttribute('aria-label', 'Webhooks');
-    const mainBox = el('section', 'wh-main');
-    mainBox.setAttribute('aria-label', 'Compose');
-    app.append(listBox, mainBox);
-
     let previewUpdate = () => {};
     let focusAfter = null;
 
+    function openAdd() {
+      state.form = { mode: 'add' };
+      state.formError = '';
+      state.confirmDelete = null;
+      focusAfter = '.wh-form input';
+      render();
+    }
+    function openEdit(h) {
+      state.form = { mode: 'edit', id: h.id };
+      state.formError = '';
+      state.confirmDelete = null;
+      focusAfter = '.wh-form input';
+      render();
+    }
+    function openDelete(h) {
+      state.confirmDelete = h.id;
+      state.form = null;
+      focusAfter = '.wh-confirm .btn-ghost';
+      render();
+    }
+
     function render() {
       if (dead) return;
-      renderList();
-      renderMain();
+      app.replaceChildren();
+      previewUpdate = () => {};
+      if (!state.hooks.length) {
+        app.className = 'webhooks page page-narrow';
+        app.append(renderEmptyPage());
+      } else {
+        app.className = 'webhooks split';
+        const hook = state.hooks.find((h) => h.id === state.selected);
+        app.append(renderList(), renderMain(hook));
+      }
+      if (state.form) app.append(renderForm());
+      const del = state.confirmDelete && state.hooks.find((h) => h.id === state.confirmDelete);
+      if (del) app.append(renderConfirm(del));
       if (focusAfter) {
         const f = focusAfter;
         focusAfter = null;
@@ -177,84 +224,77 @@ export const tool = {
       }
     }
 
+    function renderEmptyPage() {
+      const page = el('div', 'wh-page');
+      const head = el('header', 'page-head');
+      const text = el('div');
+      text.append(el('h1', 'page-title', 'Discord webhooks'), el('p', 'page-desc', 'Send messages to a Discord channel from Launcher.'));
+      head.append(text);
+      const empty = el('div', 'empty-state');
+      const add = button('Add webhook', 'btn-primary wh-add', openAdd);
+      empty.append(icon(SEND_ICON), el('p', 'empty-state-title', 'No webhooks yet'), el('p', 'empty-state-desc', 'Add one to send messages to a Discord channel.'), add);
+      page.append(head, empty);
+      if (state.history.length) page.append(renderHistory());
+      return page;
+    }
+
     /* ---------- list and forms ---------- */
     function renderList() {
-      listBox.replaceChildren();
+      const side = el('aside', 'split-list');
+      side.setAttribute('aria-label', 'Webhooks');
       const top = el('div', 'list-top');
-      top.append(el('h2', 'h2', 'Webhooks'));
-      const add = button('Add webhook', 'btn-small', () => {
-        state.form = { mode: 'add' };
-        state.formError = '';
-        state.confirmDelete = null;
-        focusAfter = '.wh-form input';
-        render();
-      });
-      // With no webhooks the empty state carries the one Add webhook button.
-      if (state.hooks.length) top.append(add);
-      listBox.append(top);
-
-      if (state.form) listBox.append(renderForm());
-
-      const ul = el('ul', 'hooks');
+      top.append(button('Add webhook', 'btn-secondary btn-block wh-add', openAdd));
+      const ul = el('ul', 'list hooks');
       for (const h of state.hooks) {
-        const li = el('li', 'hook');
-        const pick = el('button', 'hook-pick', h.name);
+        const li = el('li');
+        const pick = el('button', 'list-item');
         pick.type = 'button';
         pick.title = h.name;
+        pick.append(el('span', 'list-item-label', h.name));
         if (h.id === state.selected) pick.setAttribute('aria-current', 'true');
         pick.addEventListener('click', () => {
           state.selected = h.id;
           state.result = null;
           render();
         });
-        const edit = button('Edit', 'btn-small btn-ghost', () => {
-          state.form = { mode: 'edit', id: h.id };
-          state.formError = '';
-          state.confirmDelete = null;
-          focusAfter = '.wh-form input';
-          render();
-        });
-        edit.setAttribute('aria-label', 'Edit ' + h.name);
-        const del = button('Delete', 'btn-small btn-ghost', () => {
-          state.confirmDelete = h.id;
-          state.form = null;
-          focusAfter = '.wh-confirm .btn-ghost';
-          render();
-        });
-        del.setAttribute('aria-label', 'Delete ' + h.name);
-        li.append(pick, edit, del);
+        li.append(pick);
         ul.append(li);
-        if (state.confirmDelete === h.id) li.append(renderConfirm(h));
       }
-      listBox.append(ul);
+      side.append(top, ul);
+      return side;
     }
 
     function renderConfirm(h) {
-      const box = el('div', 'wh-confirm');
+      const backdrop = el('div', 'modal-backdrop');
+      const box = el('div', 'modal wh-confirm');
       box.setAttribute('role', 'alertdialog');
+      box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', 'Delete ' + h.name);
-      box.append(el('p', 'note', 'Delete ' + h.name + '? Its saved URL is removed. History stays.'));
-      const row = el('div', 'row');
-      const cancel = button('Cancel', 'btn-small btn-ghost', () => {
+      box.append(el('h2', 'modal-title', 'Delete ' + h.name + '?'), el('p', 'modal-body', 'Delete ' + h.name + '? Its saved URL is removed. History stays.'));
+      const row = el('div', 'modal-actions');
+      const cancel = button('Cancel', 'btn-ghost', () => {
         state.confirmDelete = null;
-        focusAfter = () => [...listBox.querySelectorAll('.hook-pick')].find((b) => b.title === h.name);
+        focusAfter = () => [...app.querySelectorAll('.hooks .list-item')].find((b) => b.title === h.name) || app.querySelector('.wh-head-delete');
         render();
       });
-      const yes = button('Delete', 'btn-small', async () => {
+      const yes = button('Delete webhook', 'btn-danger', async () => {
         yes.disabled = true;
         try {
           await api.webhooks.delete(h.id);
           drafts.delete(h.id);
           state.confirmDelete = null;
           await refresh();
-          focusAfter = '.hook-pick, .wh-empty .btn';
+          focusAfter = '.hooks .list-item, .empty-state .btn';
           render();
         } catch (e) {
           yes.disabled = false;
           ctx.shell.toast({ text: errorText(e) });
         }
       });
-      row.append(yes, cancel);
+      row.append(cancel, yes);
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) cancel.click();
+      });
       box.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
@@ -262,32 +302,42 @@ export const tool = {
         }
       });
       box.append(row);
-      return box;
+      backdrop.append(box);
+      return backdrop;
     }
 
     function renderForm() {
       const editing = state.form.mode === 'edit' ? state.hooks.find((h) => h.id === state.form.id) : null;
-      const form = el('form', 'wh-form');
+      const backdrop = el('div', 'modal-backdrop');
+      const form = el('form', 'modal wh-form');
+      form.setAttribute('role', 'dialog');
+      form.setAttribute('aria-modal', 'true');
       form.setAttribute('aria-label', editing ? 'Edit webhook' : 'Add webhook');
       let name = editing ? editing.name : '';
       let url = '';
       const nameIn = input('text', name, (v) => (name = v), 40);
       const urlIn = input('password', '', (v) => (url = v));
       urlIn.placeholder = editing ? 'Leave empty to keep the saved URL' : 'https://discord.com/api/webhooks/...';
-      const err = el('p', 'note error-line', state.formError);
+      const err = el('p', 'field-error error-line', state.formError);
       err.setAttribute('role', 'alert');
-      const save = el('button', 'btn', 'Save webhook');
+      err.hidden = !state.formError;
+      const save = el('button', 'btn btn-primary', 'Save webhook');
       save.type = 'submit';
       const cancel = button('Cancel', 'btn-ghost', close);
-      const row = el('div', 'row');
-      row.append(save, cancel);
-      form.append(field('Name', nameIn), field('Webhook URL', urlIn), el('p', 'note', 'The URL is stored in your Keychain and is never shown again.'), err, row);
+      const row = el('div', 'modal-actions');
+      row.append(cancel, save);
+      const urlField = field('Webhook URL', urlIn);
+      urlField.append(el('p', 'field-hint', 'The URL is stored in your Keychain and is never shown again.'));
+      form.append(el('h2', 'modal-title', editing ? 'Edit webhook' : 'Add webhook'), field('Name', nameIn), urlField, err, row);
       function close() {
         state.form = null;
         state.formError = '';
-        focusAfter = '.wh-list .top-focus, .wh-list .list-top .btn';
+        focusAfter = '.wh-add';
         render();
       }
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) close();
+      });
       form.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
@@ -306,40 +356,39 @@ export const tool = {
           state.formError = '';
           state.selected = id;
           await refresh();
-          focusAfter = '.wh-main textarea, .wh-main input';
+          focusAfter = '.wh-body textarea, .wh-body input';
           render();
         } catch (er) {
           save.disabled = false;
           state.formError = errorText(er);
           err.textContent = state.formError;
+          err.hidden = false;
         }
       });
-      return form;
+      backdrop.append(form);
+      return backdrop;
     }
 
     /* ---------- composer ---------- */
-    function renderMain() {
-      mainBox.replaceChildren();
-      if (!state.hooks.length) {
-        const empty = el('div', 'wh-empty');
-        empty.append(el('p', 'lead', 'No webhooks yet. Add one to send messages to a Discord channel.'));
-        empty.append(
-          button('Add webhook', '', () => {
-            state.form = { mode: 'add' };
-            focusAfter = '.wh-form input';
-            render();
-          }),
-        );
-        mainBox.append(empty, renderHistory());
-        return;
-      }
-      const hook = state.hooks.find((h) => h.id === state.selected);
+    function renderMain(hook) {
+      const main = el('section', 'split-main');
+      main.setAttribute('aria-label', 'Compose');
+      const head = el('header', 'split-head');
+      head.append(el('h2', 'head-title', hook.name));
+      const actions = el('div', 'head-actions');
+      const edit = button('Edit webhook', 'btn-ghost btn-sm', () => openEdit(hook));
+      const del = button('Delete webhook', 'btn-ghost btn-sm wh-head-delete', () => openDelete(hook));
+      actions.append(edit, del);
+      head.append(actions);
+      const body = el('div', 'wh-body');
+      const column = el('div', 'wh-column');
+      body.append(column);
+      main.append(head, body);
+
       const d = draftFor(hook.id);
       const wrap = el('div', 'composer');
-      wrap.append(el('h2', 'h2', hook.name));
-
       /* tabs */
-      const seg = el('div', 'segmented');
+      const seg = el('div', 'seg');
       seg.setAttribute('role', 'radiogroup');
       seg.setAttribute('aria-label', 'Compose');
       const panels = {};
@@ -372,7 +421,7 @@ export const tool = {
 
       /* message panel */
       const msgPanel = el('div', 'panel');
-      const count = el('span', 'count');
+      const count = el('span', 'field-hint count');
       const updateCount = () => {
         count.textContent = d.content.length + '/' + CONTENT_MAX;
         count.classList.toggle('over', d.content.length > CONTENT_MAX);
@@ -409,7 +458,7 @@ export const tool = {
         field('Footer', input('text', e.footer, bind('footer'), 2048)),
       );
       const colorBox = el('div', 'field');
-      colorBox.append(el('span', 'label', 'Colour'));
+      colorBox.append(el('span', 'field-label', 'Colour'));
       const sw = el('div', 'swatches');
       sw.setAttribute('role', 'radiogroup');
       sw.setAttribute('aria-label', 'Embed colour');
@@ -452,7 +501,7 @@ export const tool = {
       function renderFields(focusLast) {
         fieldsBox.replaceChildren();
         e.fields.forEach((f, i) => {
-          const row = el('fieldset', 'embed-field');
+          const row = el('fieldset', 'card embed-field');
           row.append(el('legend', null, 'Field ' + (i + 1)));
           row.append(
             field('Name', input('text', f.name, (v) => {
@@ -473,7 +522,7 @@ export const tool = {
             previewUpdate();
           });
           inl.append(cb, document.createTextNode(' Show inline'));
-          const rm = button('Remove field', 'btn-small btn-ghost', () => {
+          const rm = button('Remove field', 'btn-ghost btn-sm', () => {
             e.fields.splice(i, 1);
             renderFields(false);
             previewUpdate();
@@ -484,7 +533,7 @@ export const tool = {
         });
         if (focusLast) fieldsBox.querySelector('.embed-field:last-of-type input').focus();
       }
-      const addBtn = button('Add field', 'btn-small btn-ghost add-field', () => {
+      const addBtn = button('Add field', 'btn-secondary btn-sm add-field', () => {
         if (e.fields.length >= 25) return;
         e.fields.push({ name: '', value: '', inline: false });
         renderFields(true);
@@ -508,14 +557,14 @@ export const tool = {
       const pImg = el('p', 'pv-line');
       const pFoot = el('p', 'pv-foot');
       pEmbed.append(pTitle, pDesc, pFields, pImg, pFoot);
-      prev.append(el('h3', 'who', 'Preview'), pName, pText, pEmbed);
+      prev.append(el('h3', 'preview-label', 'Preview'), pName, pText, pEmbed);
       previewUpdate = () => {
         pName.textContent = d.username.trim() || hook.name;
         pText.textContent = d.content;
         pText.hidden = !d.content;
         const has = embedHasContent(e);
         pEmbed.hidden = !has;
-        pEmbed.style.borderLeftColor = e.color || 'var(--line)';
+        pEmbed.style.borderLeftColor = e.color || 'var(--line-strong)';
         pTitle.textContent = e.title;
         pTitle.hidden = !e.title;
         pDesc.textContent = e.description;
@@ -540,12 +589,12 @@ export const tool = {
 
       /* send */
       const sendRow = el('div', 'send-row');
-      const sendBtn = el('button', 'btn', state.sending ? 'Sending' : 'Send message');
+      const sendBtn = el('button', 'btn btn-primary', state.sending ? 'Sending' : 'Send message');
       sendBtn.type = 'button';
       sendBtn.disabled = state.sending;
-      const result = el('p', 'note result', state.result ? state.result.text : '');
+      const result = el('p', 'field-hint result', state.result ? state.result.text : '');
       result.setAttribute('role', 'status');
-      if (state.result && !state.result.ok) result.classList.add('fail');
+      if (state.result && !state.result.ok) result.className = 'field-error result';
       sendBtn.addEventListener('click', async () => {
         if (state.sending) return;
         state.sending = true;
@@ -571,31 +620,40 @@ export const tool = {
           d.embed = blankDraft().embed;
         }
         if (dead) return;
-        focusAfter = '.wh-main textarea';
+        focusAfter = '.wh-body textarea';
         render();
       });
       sendRow.append(sendBtn, result);
 
       setTab(d.tab);
       wrap.append(seg, msgPanel, embedPanel, prev, sendRow);
-      mainBox.append(wrap, renderHistory());
+      column.append(wrap);
+      if (state.history.length) column.append(renderHistory());
+      return main;
     }
 
     function renderHistory() {
-      const box = el('section', 'history');
+      const box = el('section', 'section history');
       box.setAttribute('aria-label', 'History');
-      box.append(el('h2', 'h2', 'History'));
+      const head = el('div', 'section-head');
+      head.append(el('h2', 'section-title', 'History'));
+      box.append(head);
       if (!state.history.length) {
-        box.append(el('p', 'note', 'Nothing sent yet.'));
+        box.append(el('p', 'field-hint', 'Nothing sent yet.'));
         return box;
       }
-      const ul = el('ul', 'sends');
+      const ul = el('ul', 'group sends');
       for (const s of state.history.slice(0, 50)) {
-        const li = el('li', 'send');
-        li.append(el('span', 'when', timeText(s.sentAt)));
-        li.append(el('span', 'to', nameOf(s.webhookId) || 'Deleted webhook'));
-        li.append(el('span', 'what', s.preview || 'Embed'));
-        li.append(el('span', 'status ' + (s.ok ? 'ok' : 'bad'), s.ok ? 'Sent' : 'Failed'));
+        const li = el('li', 'group-row send');
+        const dot = el('span', 'dot');
+        dot.style.color = s.ok ? 'var(--status-success)' : 'var(--status-danger)';
+        dot.setAttribute('aria-hidden', 'true');
+        const text = el('div', 'group-row-text');
+        text.append(el('p', 'group-row-label send-what', s.preview || 'Embed'));
+        text.append(el('p', 'group-row-desc', (s.ok ? 'Sent to ' : 'Failed to send to ') + (nameOf(s.webhookId) || 'Deleted webhook')));
+        const control = el('div', 'group-row-control');
+        control.append(el('span', 'list-item-meta', timeText(s.sentAt)));
+        li.append(dot, text, control);
         ul.append(li);
       }
       box.append(ul);

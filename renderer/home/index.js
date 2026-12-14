@@ -52,6 +52,10 @@ function svgSearch() {
   return svg;
 }
 
+function searchIcon() {
+  return svgSearch();
+}
+
 export async function mount(ctx) {
   const { api, bus, slot, shell } = ctx;
   const t0 = performance.now();
@@ -79,52 +83,85 @@ export async function mount(ctx) {
   frMark.alt = 'Workable W mark';
   frMark.width = 96; frMark.height = 96;
   trackMark(frMark);
-  const frTitle = el('h1', 'display', 'It works.');
+  const frTitle = el('h1', 'firstrun-title', 'It works.');
   const frLede = el('p', 'lede', 'Every WorkableProjects app in one place. Tell us your name to open the launcher.');
   const form = el('form', 'card form');
   form.autocomplete = 'on';
-  const nameLabel = el('label', null, 'Your name');
+  const nameField = el('div', 'field');
+  const nameLabel = el('label', 'field-label', 'Your name');
   nameLabel.htmlFor = 'home-name';
-  const nameInput = el('input');
+  const nameInput = el('input', 'input');
   nameInput.id = 'home-name'; nameInput.type = 'text'; nameInput.required = true;
   nameInput.maxLength = 40; nameInput.placeholder = 'Alex'; nameInput.autocomplete = 'given-name';
+  nameField.append(nameLabel, nameInput);
   const details = el('details');
   details.append(el('summary', null, 'GitHub token (optional)'));
-  details.append(el('p', 'hint', 'Only needed if you hit the GitHub hourly limit. Stored in the macOS Keychain. Needs no scopes.'));
-  const tokenInput = el('input');
+  const tokenField = el('div', 'field');
+  tokenField.append(el('p', 'field-hint', 'Only needed if you hit the GitHub hourly limit. Stored in the macOS Keychain. Needs no scopes.'));
+  const tokenInput = el('input', 'input');
   tokenInput.type = 'password'; tokenInput.placeholder = 'github_pat_...'; tokenInput.autocomplete = 'off';
   tokenInput.setAttribute('aria-label', 'GitHub token');
-  details.append(tokenInput);
-  const formError = el('p', 'hint form-error');
+  tokenField.append(tokenInput);
+  details.append(tokenField);
+  const formError = el('p', 'field-error form-error');
   formError.setAttribute('role', 'status');
-  const submit = el('button', 'btn-primary', 'Open launcher');
+  const submit = el('button', 'btn btn-primary btn-lg btn-block', 'Open launcher');
   submit.type = 'submit';
-  form.append(nameLabel, nameInput, details, formError, submit);
+  form.append(nameField, details, formError, submit);
   firstRun.append(frMark, frTitle, frLede, form);
 
   // Launcher
   const launcher = el('section', 'launcher');
   launcher.hidden = true;
-  const hero = el('div', 'hero');
-  const eyebrow = el('p', 'eyebrow', 'Good morning');
-  const title = el('h1', 'display', 'Your apps');
-  const search = el('div', 'search');
+  const hero = el('header', 'home-head');
+  const title = el('h1', 'home-title', 'Your apps');
+  const sub = el('p', 'home-sub');
+  const search = el('div', 'search-box home-search');
   const q = el('input');
   q.type = 'search'; q.placeholder = 'Search apps'; q.setAttribute('aria-label', 'Search apps');
-  const kbd = el('kbd', null, '/');
+  const kbd = el('kbd', 'kbd', '/');
   kbd.setAttribute('aria-hidden', 'true');
   search.append(svgSearch(), q, kbd);
-  hero.append(eyebrow, title, search);
+  hero.append(title, sub, search);
+
+  // Status: a quiet line when tiles are showing, an empty state when nothing is.
   const status = el('div', 'status');
+  status.hidden = true;
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
+  const statusText = el('p', 'status-text');
+  const retryBtn = el('button', 'btn btn-secondary btn-sm', 'Reload apps');
+  retryBtn.type = 'button';
+  retryBtn.hidden = true;
+  retryBtn.addEventListener('click', () => load());
+  status.append(statusText, retryBtn);
+
+  const pinnedSection = el('section', 'section home-section');
+  pinnedSection.hidden = true;
+  const pinnedHead = el('div', 'section-head');
+  pinnedHead.append(el('h2', 'section-title', 'Pinned'));
+  const pinnedGrid = el('div', 'grid');
+  pinnedSection.append(pinnedHead, pinnedGrid);
+
+  const allSection = el('section', 'section home-section');
+  const allHead = el('div', 'section-head');
+  allHead.hidden = true;
+  allHead.append(el('h2', 'section-title', 'All apps'));
   const grid = el('div', 'grid');
-  const unlinkedWrap = el('section', 'unlinked');
+  allSection.append(allHead, grid);
+
+  const unlinkedWrap = el('section', 'section unlinked');
   unlinkedWrap.hidden = true;
-  unlinkedWrap.append(el('h2', 'h2', 'Not launched yet'));
-  const unlinkedList = el('ul');
-  unlinkedWrap.append(unlinkedList);
-  launcher.append(hero, status, grid, unlinkedWrap);
+  const unlinkedHead = el('div', 'section-head');
+  const unlinkedHeadText = el('div');
+  unlinkedHeadText.append(
+    el('h2', 'section-title', 'Not on the web yet'),
+    el('p', 'section-desc', 'These repositories have no page to open in the launcher.'),
+  );
+  unlinkedHead.append(unlinkedHeadText);
+  const unlinkedList = el('ul', 'group');
+  unlinkedWrap.append(unlinkedHead, unlinkedList);
+  launcher.append(hero, status, pinnedSection, allSection, unlinkedWrap);
 
   const foot = el('footer', 'foot');
   const footText = el('span', null, 'Public repositories of ');
@@ -137,7 +174,7 @@ export async function mount(ctx) {
   footText.append(footLink);
   foot.append(footText);
 
-  const inner = el('div', 'home-inner');
+  const inner = el('div', 'home-inner page page-wide');
   inner.append(offlineBanner, firstRun, launcher, foot);
   slot.replaceChildren(inner);
 
@@ -147,6 +184,8 @@ export async function mount(ctx) {
   let unlinked = [];
   let loading = false;
   let lastOkAt = 0;
+  let fetchedAt = null;
+  let pinned = [];
   let lastFailed = false;
   let statusIsError = false;
   let readySent = false;
@@ -183,12 +222,19 @@ export async function mount(ctx) {
   }
 
   function setStatus(msg, isErr) {
-    status.textContent = msg;
-    status.className = 'status' + (isErr ? ' err' : '');
+    const empty = Boolean(msg) && !grid.querySelector('.tile:not(.skel)') && !pinnedGrid.querySelector('.tile');
+    statusText.textContent = msg;
+    status.hidden = !msg;
+    status.className = 'status' + (isErr ? ' err' : '') + (empty ? ' empty-state' : '');
+    // Offer a retry only when there is an error and nothing to show.
+    retryBtn.hidden = !(empty && isErr);
     statusIsError = !!isErr;
   }
 
   function skeleton() {
+    pinnedSection.hidden = true;
+    allSection.hidden = false;
+    allHead.hidden = true;
     grid.replaceChildren();
     for (let i = 0; i < 6; i++) {
       const d = el('div', 'tile skel');
@@ -196,6 +242,93 @@ export async function mount(ctx) {
       grid.append(d);
     }
   }
+
+  /* ---------- Pinning and the tile menu ---------- */
+  const MAX_PINNED = 10;
+
+  function setPinned(next) {
+    pinned = next;
+    bus.emit('ui:changed', { pinnedApps: [...pinned] });
+    render();
+  }
+
+  function togglePin(r) {
+    if (pinned.includes(r.name)) setPinned(pinned.filter((n) => n !== r.name));
+    else setPinned([r.name, ...pinned].slice(0, MAX_PINNED));
+  }
+
+  async function copyLink(r) {
+    try {
+      await navigator.clipboard.writeText(r.url);
+      toast('Link copied.');
+    } catch {
+      toast('Could not copy the link.');
+    }
+  }
+
+  let openMenu = null;
+  function closeMenu(restoreFocus) {
+    if (!openMenu) return;
+    const { menu, tile } = openMenu;
+    openMenu = null;
+    menu.remove();
+    if (restoreFocus && tile.isConnected) tile.focus();
+  }
+
+  function showMenu(e, r, tile) {
+    e.preventDefault();
+    closeMenu(false);
+    const menu = el('div', 'menu');
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', r.title);
+    const isPinned = pinned.includes(r.name);
+    const items = [
+      ['Open', () => openTile(r, tile, false)],
+      ['Open in browser', () => openExternal(r.url)],
+      [isPinned ? 'Unpin app' : 'Pin app', () => togglePin(r)],
+      ['Copy link', () => copyLink(r)],
+    ];
+    for (const [label, run] of items) {
+      const b = el('button', null, label);
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', () => {
+        closeMenu(false);
+        run();
+      });
+      menu.append(b);
+    }
+    menu.addEventListener('keydown', (ev) => {
+      const btns = [...menu.querySelectorAll('button')];
+      const i = btns.indexOf(document.activeElement);
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeMenu(true); }
+      else if (ev.key === 'Tab') { ev.preventDefault(); closeMenu(true); }
+    });
+    document.body.append(menu);
+    // Keyboard-opened menus (the Menu key) report 0,0: anchor to the tile instead.
+    const tb = tile.getBoundingClientRect();
+    let x = e.clientX || tb.left + 24;
+    let y = e.clientY || tb.top + 24;
+    const mb = menu.getBoundingClientRect();
+    x = Math.max(8, Math.min(x, window.innerWidth - mb.width - 8));
+    y = Math.max(8, Math.min(y, window.innerHeight - mb.height - 8));
+    menu.style.left = x + 'px';
+    menu.style.top = y + 'px';
+    openMenu = { menu, tile };
+    menu.querySelector('button').focus();
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (openMenu && !openMenu.menu.contains(e.target)) closeMenu(false);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openMenu) closeMenu(true);
+  });
+  window.addEventListener('blur', () => closeMenu(false));
+  window.addEventListener('resize', () => closeMenu(false));
+  slot.addEventListener('scroll', () => closeMenu(false), true);
+  bus.on('view:shown', () => closeMenu(false));
 
   function tileFor(r) {
     const a = el('a', 'tile');
@@ -205,6 +338,7 @@ export async function mount(ctx) {
       e.preventDefault();
       openTile(r, a, e.metaKey || e.ctrlKey);
     });
+    a.addEventListener('contextmenu', (e) => showMenu(e, r, a));
 
     const head = el('div', 'tile-head');
     const icon = el('span', 'icon');
@@ -227,7 +361,7 @@ export async function mount(ctx) {
     hostEl.title = r.url;
     nm.append(el('h3', 'tile-title', r.title), hostEl);
     head.append(nm);
-    const extBtn = el('button', 'tile-ext');
+    const extBtn = el('button', 'icon-btn tile-ext');
     extBtn.type = 'button';
     extBtn.setAttribute('aria-label', 'Open ' + r.title + ' in external browser');
     extBtn.title = 'Open in external browser';
@@ -244,7 +378,7 @@ export async function mount(ctx) {
 
     const f = el('div', 'tile-foot');
     const meta = el('div', 'tile-meta');
-    if (r.language) meta.append(el('span', 'chip', r.language));
+    if (r.language) meta.append(el('span', 'badge', r.language));
     meta.append(el('span', 'tnum', 'Updated ' + relTime(r.pushedAt)));
     f.append(meta);
     const open = el('span', 'open', 'Open');
@@ -257,6 +391,7 @@ export async function mount(ctx) {
   let lastMatched = [];
   const noResults = el('div', 'empty-state');
   noResults.hidden = true;
+  noResults.append(searchIcon());
   const noResTitle = el('p', 'empty-state-title', 'No matching apps');
   const noResDesc = el('p', 'empty-state-desc', 'Try another search term or clear the filter.');
   const noResActions = el('div', 'home-empty-actions');
@@ -274,13 +409,20 @@ export async function mount(ctx) {
   });
   noResActions.append(clearBtn, chatBtn);
   noResults.append(noResTitle, noResDesc, noResActions);
-  grid.after(noResults);
+  allSection.after(noResults);
 
   function render() {
+    closeMenu(false);
     const linked = filterRepos(repos, q.value);
     const rest = filterRepos(unlinked, q.value);
-    lastMatched = linked;
-    grid.replaceChildren(...linked.map(tileFor));
+    const pinnedTiles = pinned.map((n) => linked.find((r) => r.name === n)).filter(Boolean);
+    const others = linked.filter((r) => !pinnedTiles.includes(r));
+    lastMatched = [...pinnedTiles, ...others];
+    pinnedGrid.replaceChildren(...pinnedTiles.map(tileFor));
+    pinnedSection.hidden = !pinnedTiles.length;
+    allHead.hidden = !pinnedTiles.length || !others.length;
+    allSection.hidden = !others.length && Boolean(pinnedTiles.length);
+    grid.replaceChildren(...others.map(tileFor));
 
     const hasQuery = Boolean(q.value.trim());
     noResults.hidden = !(hasQuery && !linked.length && !loading);
@@ -289,25 +431,40 @@ export async function mount(ctx) {
     } else if (!statusIsError && !loading) {
       setStatus('');
     }
-    title.textContent = linked.length + (linked.length === 1 ? ' app' : ' apps');
+    renderSub(linked.length);
 
     unlinkedList.replaceChildren();
     for (const r of rest) {
-      const li = el('li');
-      const a = el('a', null, r.title);
+      const li = el('li', 'group-row');
+      const text = el('div', 'group-row-text');
+      text.append(el('p', 'group-row-label', r.title));
+      if (r.description) text.append(el('p', 'group-row-desc', r.description));
+      const ctl = el('div', 'group-row-control');
+      const a = el('a', 'link', 'View on GitHub');
       a.href = r.htmlUrl || GITHUB_ORG_URL;
+      a.setAttribute('aria-label', 'View ' + r.title + ' on GitHub');
       a.addEventListener('click', (e) => {
         e.preventDefault();
         openExternal(a.href);
       });
-      li.append(a, el('span', 'muted', r.description || ''));
+      ctl.append(a);
+      li.append(text, ctl);
       unlinkedList.append(li);
     }
     unlinkedWrap.hidden = !rest.length;
   }
 
+  function renderSub(shown) {
+    const total = repos.length;
+    const count = q.value.trim() && shown !== total
+      ? shown + ' of ' + total + ' apps'
+      : total + (total === 1 ? ' app' : ' apps');
+    const when = fetchedAt ? relTime(fetchedAt) : '';
+    sub.textContent = count + (when ? ' · List updated ' + when : '');
+  }
+
   function updateGreeting() {
-    eyebrow.textContent = greeting(new Date().getHours()) + (name ? ', ' + name : '');
+    title.textContent = greeting(new Date().getHours()) + (name ? ', ' + name : '');
   }
 
   /* ---------- Loading repos ---------- */
@@ -359,6 +516,7 @@ export async function mount(ctx) {
       repos = cache.repos;
       unlinked = cache.unlinked;
       lastOkAt = Date.now();
+      fetchedAt = cache.fetchedAt;
       setOffline(false);
       loading = false;
       setStatus('');
@@ -416,7 +574,7 @@ export async function mount(ctx) {
       render();
       if (lastMatched.length) {
         e.preventDefault();
-        const firstTile = grid.querySelector('.tile');
+        const firstTile = launcher.querySelector('.tile:not(.skel)');
         openTile(lastMatched[0], firstTile || q, e.metaKey || e.ctrlKey);
       }
     }
@@ -461,6 +619,15 @@ export async function mount(ctx) {
     showLauncher();
   });
 
+  // The sidebar owns ui-state.json; Home only mirrors the pinned list and emits changes.
+  bus.on('ui:changed', (p) => {
+    if (p && Array.isArray(p.pinnedApps)) {
+      const next = p.pinnedApps.filter((n) => typeof n === 'string');
+      if (next.join('\n') === pinned.join('\n')) return;
+      pinned = next;
+      if (!launcher.hidden) render();
+    }
+  });
   bus.on('profile:changed', (p) => {
     if (p && typeof p.name === 'string') {
       name = p.name;
@@ -479,16 +646,19 @@ export async function mount(ctx) {
   window.addEventListener('offline', () => setOffline(true));
 
   /* ---------- Start ---------- */
-  const [, profile, cacheFile] = await Promise.all([
+  const [, profile, cacheFile, uiFile] = await Promise.all([
     Promise.all([initTheme(ctx), loadCss()]),
     readProfile(api),
     api.store.read('repo-cache.json').catch(() => null),
+    api.store.read('ui-state.json').catch(() => null),
   ]);
   name = profile.name;
+  if (uiFile && Array.isArray(uiFile.pinnedApps)) pinned = uiFile.pinnedApps.filter((n) => typeof n === 'string').slice(0, MAX_PINNED);
   const cache = readCache(cacheFile);
   if (cache) {
     repos = cache.repos;
     unlinked = cache.unlinked;
+    fetchedAt = cache.fetchedAt;
   }
   if (navigator.onLine === false) setOffline(true);
 

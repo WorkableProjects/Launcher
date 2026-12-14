@@ -1,5 +1,5 @@
 // App picker (S1): a small modal listing the launched apps. Cmd+T and the "+" button open it.
-import { el, readRepos } from './dom.js';
+import { el, icon, readRepos } from './dom.js';
 
 export function createPicker({ api, shell, onOpen, onCancel }) {
   let overlay = null;
@@ -42,7 +42,7 @@ export function createPicker({ api, shell, onOpen, onCancel }) {
     let shown = [];
 
     if (!repos.length) {
-      const home = el('button', { type: 'button', class: 'pk-home', text: 'Open Home' });
+      const home = el('button', { type: 'button', class: 'btn btn-primary pk-home', text: 'Open Home' });
       home.addEventListener('click', () => {
         close(false);
         shell.show('home');
@@ -50,7 +50,8 @@ export function createPicker({ api, shell, onOpen, onCancel }) {
       });
       dialog.append(el('p', { class: 'pk-empty', text: 'Open Home first to load your apps.' }), home);
     } else {
-      dialog.append(input, list);
+      const searchBox = el('div', { class: 'search-box pk-search' }, [icon('search'), input]);
+      dialog.append(searchBox, list);
     }
 
     function render() {
@@ -60,8 +61,9 @@ export function createPicker({ api, shell, onOpen, onCancel }) {
       list.replaceChildren();
       if (!shown.length) list.append(el('li', { class: 'pk-none', role: 'presentation', text: 'No apps match.' }));
       shown.forEach((r, i) => {
-        const li = el('li', { class: 'pk-item', role: 'option', id: 'pk-opt-' + i, 'aria-selected': i === selected ? 'true' : 'false' });
+        const li = el('li', { class: 'pk-item list-item', role: 'option', id: 'pk-opt-' + i, 'aria-selected': i === selected ? 'true' : 'false' });
         if (r.logo && /^(https:|\/|app:|data:)/.test(r.logo)) li.append(el('img', { class: 'pk-logo', src: r.logo, alt: '' }));
+        else li.append(el('span', { class: 'pk-logo pk-logo-empty', 'aria-hidden': 'true', text: String(r.title || r.name).charAt(0).toUpperCase() }));
         li.append(el('span', { class: 'pk-name', text: r.title || r.name }), el('span', { class: 'pk-host', text: new URL(r.url).host }));
         li.addEventListener('click', () => choose(r));
         list.append(li);

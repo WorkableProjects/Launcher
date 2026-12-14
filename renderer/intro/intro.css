@@ -1,16 +1,32 @@
-/* Intro overlay (S4). Tokens only. Only opacity, transform and clip-path animate. */
+/* Intro overlay (S4). Tokens only. Only opacity, transform, filter and clip-path animate. */
 #intro { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
 #intro:empty { display: none; }
 .intro-root {
   position: absolute; inset: 0; overflow: hidden; pointer-events: auto;
   background: var(--surface); color: var(--ink);
   display: grid; place-items: center;
+  --intro-sky: var(--brand-cyan);
+  --intro-tint: .16;
 }
+.intro-root[data-daypart="evening"] { --intro-sky: var(--brand-pink); --intro-tint: .14; }
+.intro-root[data-daypart="night"] { --intro-tint: .08; }
+/* On the cyan and pink themes the ground already is the brand colour: the sky takes the other one. */
+[data-theme="cyan"] .intro-root[data-daypart="morning"],
+[data-theme="cyan"] .intro-root[data-daypart="afternoon"] { --intro-sky: var(--brand-pink); }
+[data-theme="cyan"] .intro-root[data-daypart="night"] { --intro-sky: var(--ink); }
+[data-theme="pink"] .intro-root[data-daypart="evening"] { --intro-sky: var(--brand-cyan); }
 .intro-ground { position: absolute; inset: 0; }
 .intro-layer { position: absolute; inset: 0; opacity: 0; }
+/* The sky sits between the ground and the lockup. Morning, afternoon and evening are clip-path panels. */
+.intro-sky { position: absolute; inset: 0; background: var(--intro-sky); pointer-events: none; will-change: clip-path, transform, opacity; }
+/* Night is one hairline under the lockup; JS sets its top. */
+.intro-root[data-daypart="night"] .intro-sky { inset: auto 0 auto 0; top: 50%; height: 1px; width: min(60vw, 480px); margin-inline: auto; }
+/* Reduced motion: the whole ground carries the daypart colour, faintly, and nothing moves. */
+.intro-root[data-daypart] .intro-sky.is-tint { inset: 0; height: auto; width: auto; margin: 0; opacity: var(--intro-tint); }
 .intro-lockup { position: relative; display: flex; align-items: center; gap: var(--space-6); will-change: transform, opacity; }
 .intro-lockup.is-column { flex-direction: column; gap: var(--space-4); text-align: center; }
-.intro-mark { display: block; flex: none; will-change: transform, opacity, clip-path; }
+.intro-root:not(.is-playing) .intro-mark { visibility: hidden; }
+.intro-mark { display: block; flex: none; will-change: transform, opacity, clip-path, filter; }
 .intro-text { display: flex; flex-direction: column; gap: var(--space-1); }
 .intro-name { margin: 0; font: 700 48px/1 var(--font-display); letter-spacing: -.03em; white-space: nowrap; opacity: 0; }
 .intro-tagline { margin: 0; font: 700 22px/1.15 var(--font-display); letter-spacing: -.01em; color: var(--ink-muted); opacity: 0; }

@@ -55,7 +55,7 @@ export function recentRows(recentApps, repos, limit = SHOWN_RECENT) {
   const rows = [];
   for (const name of recentApps || []) {
     const r = byName.get(name);
-    if (r) rows.push({ repo: r.name, title: r.title || r.name, url: r.url });
+    if (r) rows.push({ repo: r.name, title: r.title || r.name, url: r.url, logo: r.logo || null });
     if (rows.length >= limit) break;
   }
   return rows;

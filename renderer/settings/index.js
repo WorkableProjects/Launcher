@@ -25,9 +25,9 @@ function loadCss() {
   });
 }
 
-// Segmented control, radio semantics, arrow keys move and select (like the frontend).
+// Segmented control (.seg), radio semantics, arrow keys move and select (like the frontend).
 function segmented(label, options, value, onPick) {
-  const box = el('div', 'segmented');
+  const box = el('div', 'seg');
   box.setAttribute('role', 'radiogroup');
   box.setAttribute('aria-label', label);
   const buttons = options.map(([val, text]) => {
@@ -62,13 +62,33 @@ function segmented(label, options, value, onPick) {
   return { box, set };
 }
 
-function group(title, id) {
-  const s = el('section', 'group');
-  s.setAttribute('aria-labelledby', id);
-  const h = el('h2', 'h2', title);
+// A titled section holding one grouped list. Returns { section, group }.
+function section(title, id) {
+  const sec = el('section', 'section');
+  sec.setAttribute('aria-labelledby', id);
+  const head = el('div', 'section-head');
+  const h = el('h2', 'section-title', title);
   h.id = id;
-  s.append(h);
-  return s;
+  head.append(h);
+  const grp = el('div', 'group');
+  sec.append(head, grp);
+  return { sec, grp };
+}
+
+// One row: label and short description on the left, the control on the right.
+// `labelFor` makes the label a real <label> for an input.
+function row(label, desc, controls, labelFor) {
+  const r = el('div', 'group-row');
+  const text = el('div', 'group-row-text');
+  const l = el(labelFor ? 'label' : 'p', 'group-row-label', label);
+  if (labelFor) l.htmlFor = labelFor;
+  text.append(l);
+  const d = desc == null ? null : el('p', 'group-row-desc', desc);
+  if (d) text.append(d);
+  const ctl = el('div', 'group-row-control');
+  ctl.append(...controls);
+  r.append(text, ctl);
+  return { row: r, text, desc: d, ctl };
 }
 
 export async function mount(ctx) {
@@ -82,11 +102,15 @@ export async function mount(ctx) {
   await Promise.all([initTheme(ctx), loadCss()]);
   const [settings, profile] = await Promise.all([readSettings(api), readProfile(api)]);
 
-  const inner = el('div', 'settings-inner');
-  inner.append(el('h1', 'display', 'Settings'));
+  const inner = el('div', 'settings-inner page page-narrow');
+  const pageHead = el('header', 'page-head');
+  const pageHeadText = el('div');
+  pageHeadText.append(el('h1', 'page-title', 'Settings'));
+  pageHead.append(pageHeadText);
+  inner.append(pageHead);
 
   /* Appearance */
-  const appearance = group('Appearance', 'set-appearance');
+  const appearance = section('Appearance', 'set-appearance');
   const themeCtl = segmented(
     'Theme',
     [['auto', 'Auto'], ['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['cyan', 'Cyan'], ['pink', 'Pink']],
@@ -96,38 +120,18 @@ export async function mount(ctx) {
       updateNote();
     },
   );
-  const note = el('p', 'note');
+  const themeRow = row('Theme', '', [themeCtl.box]);
+  themeRow.row.classList.add('settings-row-wide');
   function updateNote() {
     const m = getTheme().mode;
-    note.textContent = m === 'auto' ? autoNote() : '';
+    themeRow.desc.textContent = m === 'auto' ? autoNote() : 'Auto follows the time of day. System follows macOS.';
   }
   updateNote();
   onThemeChange(() => {
     themeCtl.set(getTheme().mode);
     updateNote();
   });
-  appearance.append(themeCtl.box, note);
 
-  /* Intro */
-  const introGroup = group('Intro', 'set-intro');
-  const introCtl = segmented('Intro', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], settings.intro, (v) => {
-    updateSettings(api, { intro: v }).catch(() => bus.emit('toast', { text: 'Could not save the intro setting.' }));
-  });
-  const previewIntroBtn = el('button', 'btn btn-secondary btn-sm', 'Preview intro');
-  previewIntroBtn.type = 'button';
-  previewIntroBtn.style.marginTop = '8px';
-  previewIntroBtn.addEventListener('click', () => bus.emit('intro:preview', {}));
-  introGroup.append(introCtl.box, previewIntroBtn);
-
-  /* Sidebar layout */
-  const layoutGroup = group('Sidebar', 'set-sidebar');
-  const resetSidebarBtn = el('button', 'btn btn-secondary btn-sm', 'Reset sidebar layout');
-  resetSidebarBtn.type = 'button';
-  resetSidebarBtn.addEventListener('click', () => bus.emit('sidebar:reset', {}));
-  layoutGroup.append(resetSidebarBtn);
-
-  /* App icon */
-  const iconGroup = group('App icon', 'set-icon');
   const iconCtl = segmented('App icon', [['auto', 'Auto'], ['mono', 'Mono']], settings.iconVariant, async (v) => {
     try {
       await updateSettings(api, { iconVariant: v });
@@ -141,13 +145,30 @@ export async function mount(ctx) {
       if (!isNotImplemented(e)) console.warn('[settings] dock.setVariant failed', e);
     }
   });
-  iconGroup.append(iconCtl.box);
+
+  const introCtl = segmented('Intro', [['full', 'Full'], ['short', 'Short'], ['off', 'Off']], settings.intro, (v) => {
+    updateSettings(api, { intro: v }).catch(() => bus.emit('toast', { text: 'Could not save the intro setting.' }));
+  });
+  const previewIntroBtn = el('button', 'btn btn-secondary btn-sm', 'Preview intro');
+  previewIntroBtn.type = 'button';
+  previewIntroBtn.addEventListener('click', () => bus.emit('intro:preview', {}));
+
+  appearance.grp.append(
+    themeRow.row,
+    row('App icon', 'The Dock icon.', [iconCtl.box]).row,
+    row('Intro animation', 'Plays when the launcher opens.', [introCtl.box, previewIntroBtn]).row,
+  );
+
+  /* Workspace */
+  const workspace = section('Workspace', 'set-workspace');
+  const resetSidebarBtn = el('button', 'btn btn-secondary btn-sm', 'Reset sidebar layout');
+  resetSidebarBtn.type = 'button';
+  resetSidebarBtn.addEventListener('click', () => bus.emit('sidebar:reset', {}));
+  workspace.grp.append(row('Sidebar layout', 'Opens the sidebar and expands every group.', [resetSidebarBtn]).row);
 
   /* Profile */
-  const profileGroup = group('Profile', 'set-profile');
-  const nameLabel = el('label', null, 'Name');
-  nameLabel.htmlFor = 'settings-name';
-  const nameInput = el('input');
+  const profileSec = section('Profile', 'set-profile');
+  const nameInput = el('input', 'input');
   nameInput.id = 'settings-name'; nameInput.type = 'text'; nameInput.maxLength = NAME_MAX;
   nameInput.autocomplete = 'given-name'; nameInput.value = profile.name;
   let savedName = profile.name;
@@ -180,32 +201,34 @@ export async function mount(ctx) {
       if (document.activeElement !== nameInput) nameInput.value = p.name;
     }
   });
-  profileGroup.append(nameLabel, nameInput);
+  profileSec.grp.append(row('Name', 'Shown in the Home greeting.', [nameInput], 'settings-name').row);
 
   /* GitHub token */
-  const tokenGroup = group('GitHub token', 'set-token');
-  const tokenLabel = el('label', null, 'Token');
-  tokenLabel.htmlFor = 'settings-token';
-  const tokenInput = el('input');
+  const github = section('GitHub', 'set-token');
+  const tokenInput = el('input', 'input');
   tokenInput.id = 'settings-token'; tokenInput.type = 'password'; tokenInput.autocomplete = 'off';
   tokenInput.placeholder = 'github_pat_...';
-  const tokenHint = el('p', 'note', 'Only needed if you hit the GitHub hourly limit. Needs no scopes.');
-  const saveBtn = el('button', 'btn', 'Save token');
+  const saveBtn = el('button', 'btn btn-secondary btn-sm', 'Save token');
   saveBtn.type = 'button';
-  const removeBtn = el('button', 'btn btn-ghost', 'Remove token');
+  const tokenRow = row('Token', 'Only needed if you hit the GitHub hourly limit. Needs no scopes.', [tokenInput, saveBtn], 'settings-token');
+  tokenRow.row.classList.add('settings-row-wide');
+
+  const removeBtn = el('button', 'btn btn-secondary btn-sm', 'Remove token');
   removeBtn.type = 'button';
-  const row = el('div', 'row');
-  row.append(saveBtn, removeBtn);
-  const confirmRow = el('div', 'row');
-  confirmRow.hidden = true;
-  const confirmText = el('span', 'note', 'Remove the saved GitHub token?');
-  const confirmYes = el('button', 'btn', 'Remove token');
+  const confirmYes = el('button', 'btn btn-danger btn-sm', 'Remove token');
   confirmYes.type = 'button';
-  const confirmNo = el('button', 'btn btn-ghost', 'Cancel');
+  const confirmNo = el('button', 'btn btn-ghost btn-sm', 'Cancel');
   confirmNo.type = 'button';
-  confirmRow.append(confirmText, confirmYes, confirmNo);
-  const tokenStatus = el('p', 'note');
+  const confirmWrap = el('div', 'group-row-control');
+  confirmWrap.hidden = true;
+  confirmWrap.append(confirmYes, confirmNo);
+  const stateRow = row('Saved token', '', [removeBtn]);
+  const tokenStatus = stateRow.desc;
   tokenStatus.setAttribute('role', 'status');
+  const confirmText = el('p', 'group-row-desc', 'Remove the saved GitHub token?');
+  confirmText.hidden = true;
+  stateRow.text.append(confirmText);
+  stateRow.row.append(confirmWrap);
   let vaultMissing = false;
 
   function disableToken() {
@@ -248,19 +271,23 @@ export async function mount(ctx) {
       saveToken();
     }
   });
+  function setConfirming(on) {
+    confirmWrap.hidden = !on;
+    confirmText.hidden = !on;
+    stateRow.ctl.hidden = on;
+    tokenStatus.hidden = on;
+  }
   function closeConfirm() {
-    confirmRow.hidden = true;
-    row.hidden = false;
+    setConfirming(false);
     // Back to the button that opened the confirm, or the nearest control if it is now disabled.
     (removeBtn.disabled ? (tokenInput.disabled ? saveBtn : tokenInput) : removeBtn).focus();
   }
   removeBtn.addEventListener('click', () => {
-    row.hidden = true;
-    confirmRow.hidden = false;
+    setConfirming(true);
     confirmNo.focus();
   });
   confirmNo.addEventListener('click', closeConfirm);
-  confirmRow.addEventListener('keydown', (e) => {
+  confirmWrap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') confirmNo.click();
   });
   confirmYes.addEventListener('click', async () => {
@@ -273,23 +300,22 @@ export async function mount(ctx) {
     }
     closeConfirm();
   });
-  tokenGroup.append(tokenLabel, tokenInput, tokenHint, row, confirmRow, tokenStatus);
+  github.grp.append(tokenRow.row, stateRow.row);
 
-  /* About */
-  const aboutGroup = group('About', 'set-about');
-  const about = el('p', 'note', '');
-  aboutGroup.append(about);
+  /* About and updates */
+  const about = section('About', 'set-about');
+  const aboutRow = row('Itz Workable Launcher', '', []);
+  about.grp.append(aboutRow.row);
   api.app.info().then(
-    (i) => { about.textContent = i.name + ' ' + i.version; },
-    () => { about.textContent = 'Itz Workable Launcher'; },
+    (i) => { aboutRow.desc.textContent = 'Version ' + i.version; aboutRow.row.querySelector('.group-row-label').textContent = i.name; },
+    () => { aboutRow.desc.remove(); },
   );
 
-  /* Updates */
-  const updatesGroup = group('Updates', 'set-updates');
-  const updateNoteEl = el('p', 'note', updateLine(null));
-  updateNoteEl.setAttribute('role', 'status');
-  const checkBtn = el('button', 'btn', 'Check for updates');
+  const checkBtn = el('button', 'btn btn-secondary btn-sm', 'Check for updates');
   checkBtn.type = 'button';
+  const updateRow = row('Updates', updateLine(null), [checkBtn]);
+  const updateNoteEl = updateRow.desc;
+  updateNoteEl.setAttribute('role', 'status');
   let checking = false;
   function applyUpdate(s) {
     updateNoteEl.textContent = updateLine(s);
@@ -317,9 +343,9 @@ export async function mount(ctx) {
     checking = false;
     applyUpdate(lastState);
   });
-  updatesGroup.append(updateNoteEl, checkBtn);
+  about.grp.append(updateRow.row);
 
-  inner.append(appearance, introGroup, layoutGroup, iconGroup, profileGroup, tokenGroup, aboutGroup, updatesGroup);
+  inner.append(appearance.sec, workspace.sec, profileSec.sec, github.sec, about.sec);
   slot.replaceChildren(inner);
   slot.classList.remove('settings-pending');
 

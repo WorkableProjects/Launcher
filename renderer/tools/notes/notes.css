@@ -1,16 +1,17 @@
 /* Notes (S6). Tokens only. */
-.notes { display: flex; flex-direction: column; height: 100%; padding: var(--space-6); gap: var(--space-3); max-width: 76ch; margin: 0 auto; width: 100%; }
+.notes { display: flex; flex-direction: column; height: 100%; padding: var(--space-8) var(--space-8) var(--space-6); gap: var(--space-3); max-width: 76ch; margin: 0 auto; width: 100%; }
 .notes.notes-wide { max-width: none; }
 .notes-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.notes-title { font: 700 22px/28px var(--font-display); margin: 0; }
+.notes-title { font: var(--type-title); letter-spacing: -.02em; margin: 0; }
 .notes-actions { display: flex; align-items: center; gap: var(--space-2); }
 .notes-text {
   flex: 1; min-height: 0; width: 100%; resize: none;
-  padding: var(--space-4); background: var(--surface); color: var(--ink);
-  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-md);
-  font: 400 15px/24px var(--font-sans);
+  padding: var(--space-6); background: var(--surface-panel); color: var(--ink);
+  border: var(--border-hair) solid var(--hair); border-radius: var(--radius-lg);
+  font: 400 15px/26px var(--font-sans);
   transition: border-color var(--dur-fast) var(--ease);
 }
 .notes-text:hover { border-color: var(--border-hover); }
-.notes-foot { display: flex; justify-content: space-between; gap: var(--space-4); color: var(--ink-muted); font: 500 13px/18px var(--font-sans); }
+.notes-text:focus { outline: none; border-color: var(--border-hover); }
+.notes-foot { display: flex; justify-content: space-between; gap: var(--space-4); color: var(--ink-muted); font: var(--type-caption); font-variant-numeric: tabular-nums; }
 .notes-full { color: var(--status-danger); font-weight: 600; }

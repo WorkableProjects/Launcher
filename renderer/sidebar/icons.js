@@ -1,4 +1,4 @@
-// 16 px line icons (S6): 24 px grid, 2 px stroke, currentColor. Written by hand, geometric.
+// 16 px line icons (S6): 24 px grid, 1.75 px stroke, round joins, currentColor. Written by hand, geometric.
 const NS = 'http://www.w3.org/2000/svg';
 
 const PATHS = {
@@ -12,6 +12,12 @@ const PATHS = {
   settings: ['M4 6h16', 'M4 12h16', 'M4 18h16', 'M9 4v4', 'M15 10v4', 'M8 16v4'],
   app: ['M4 5h16v14H4V5z', 'M4 9h16'],
   recent: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', 'M12 8v4l3 2'],
+  chevron: ['M6 9l6 6 6-6'],
+  search: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'M20 20l-4-4'],
+  keys: ['M3 6h18v12H3z', 'M7 10h.01', 'M11 10h.01', 'M15 10h.01', 'M7 14h10'],
+  sidebar: ['M4 5h16v14H4V5z', 'M9 5v14'],
+  play: ['M8 5l11 7-11 7V5z'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
 };
 
 export function icon(name) {
@@ -21,9 +27,9 @@ export function icon(name) {
   svg.setAttribute('height', '16');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'square');
-  svg.setAttribute('stroke-linejoin', 'miter');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   for (const d of PATHS[name] || PATHS.app) {
@@ -32,4 +38,20 @@ export function icon(name) {
     svg.append(p);
   }
   return svg;
+}
+
+// A repo's logo as a 16 px image; falls back to the app icon when missing or broken.
+export function appMark(logo, cls) {
+  if (typeof logo === 'string' && /^(https:|\/|app:|data:)/.test(logo)) {
+    const img = document.createElement('img');
+    img.className = cls;
+    img.src = logo;
+    img.alt = '';
+    img.width = 16;
+    img.height = 16;
+    img.draggable = false;
+    img.addEventListener('error', () => img.replaceWith(icon('app')), { once: true });
+    return img;
+  }
+  return icon('app');
 }

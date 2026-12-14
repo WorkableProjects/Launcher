@@ -1,7 +1,7 @@
 // Intro (S4): the overlay in #intro. Plays Full, Welcome back or Quick (or nothing), skips on
 // any key, click or Esc, and emits intro:start and intro:done (exactly once per launch).
 // The app keeps loading underneath: nothing here waits for the animation except itself.
-import { chooseIntro, nextLaunchState, normalizeSetting, greetingLine, wipePolygon, exitTransform } from './logic.js';
+import { chooseIntro, nextLaunchState, normalizeSetting, greetingLine, wipePolygon, exitTransform, daypart as daypartFor } from './logic.js';
 import { FULL, WELCOME, QUICK, REDUCED, STEP_FADE_MS, STEP_EVERY_MS, SKIP_FADE_MS, MARK_SIZE, TEXT_RISE_PX } from './timings.js';
 
 const THEME_ORDER = ['light', 'cyan', 'pink', 'dark'];
@@ -136,6 +136,10 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
   /* ---------- Build the overlay (opaque from the first frame) ---------- */
   const root = document.createElement('div');
   root.className = 'intro-root';
+  const hour = new Date().getHours();
+  const daypart = daypartFor(hour);
+  root.dataset.daypart = daypart;
+  document.documentElement.dataset.introDaypart = daypart;
   root.setAttribute('role', 'presentation');
   const ground = document.createElement('div');
   ground.className = 'intro-ground';
@@ -207,11 +211,45 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
     await Promise.race([document.fonts.load('700 48px "Space Grotesk"').catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
   }
   if (ended) return;
+  // The mark stays hidden (intro.css) until its first animation is attached: no flash of the full mark.
+  root.classList.add('is-playing');
 
   const anim = (el, frames, start, dur, easing = ease) => {
     const a = el.animate(frames, { duration: dur, delay: start, easing, fill: 'both' });
     anims.push(a);
     return a;
+  };
+  // The sky: one element between the ground and the lockup, one authored moment per daypart.
+  const addSky = () => {
+    const sky = document.createElement('div');
+    sky.className = 'intro-sky';
+    root.insertBefore(sky, lockup);
+    return sky;
+  };
+  const SKY_FRAMES = {
+    morning: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(62% 0 0 0)' }], // a horizon rises from the bottom edge
+    afternoon: [
+      { clipPath: 'inset(0 100% 0 0)', offset: 0 },
+      { clipPath: 'inset(0 0 0 0)', offset: 0.5 },
+      { clipPath: 'inset(0 0 0 100%)', offset: 1 },
+    ], // a sweep crosses left to right and clears off the right
+    evening: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 62% 0)' }], // a band settles from the top edge
+    night: [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], // one hairline draws out from the centre
+  };
+  const playSky = ([from, to]) => {
+    const sky = addSky();
+    if (daypart === 'night') {
+      // Under the lockup, whatever the lockup holds.
+      const base = root.getBoundingClientRect();
+      sky.style.top = Math.round(lockup.getBoundingClientRect().bottom - base.top + 24) + 'px';
+    }
+    return { sky, a: anim(sky, SKY_FRAMES[daypart], from, to - from) };
+  };
+  const MARK_FRAMES = {
+    morning: [{ opacity: 0, transform: 'translateY(12px)', filter: 'blur(8px)' }, { opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' }],
+    afternoon: [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }],
+    evening: [{ opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0)' }],
+    night: [{ opacity: 0, filter: 'blur(12px)' }, { opacity: 1, filter: 'blur(0)' }],
   };
   const rise = (el, [from, to]) =>
     anim(el, [{ opacity: 0, transform: 'translateY(' + TEXT_RISE_PX + 'px)' }, { opacity: 1, transform: 'translateY(0)' }], from, to - from);
@@ -243,6 +281,9 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
   if (reduced) {
     const f = REDUCED.fadeMs;
     const hold = REDUCED.hold[kind];
+    const tint = addSky();
+    tint.classList.add('is-tint');
+    anim(tint, [{ opacity: 0 }, { opacity: Number(getComputedStyle(tint).opacity) || 0.12 }], 0, f, 'linear');
     anim(lockup, [{ opacity: 0 }, { opacity: 1 }], 0, f, 'linear');
     anim(lockup, [{ opacity: 1 }, { opacity: 0 }], f + hold, f, 'linear');
     fadeRoot(f + hold, f);
@@ -253,7 +294,13 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
   /* ---------- Sequences ---------- */
   if (kind === 'quick') {
     const q = QUICK;
-    anim(img, [{ opacity: 0, transform: 'translateY(' + TEXT_RISE_PX + 'px)' }, { opacity: 1, transform: 'translateY(0)' }], q.fadeUp[0], q.fadeUp[1] - q.fadeUp[0]);
+    lockup.classList.add('is-column');
+    const greeting = await addGreeting();
+    if (ended) return;
+    playSky(q.sky);
+    const markIn = daypart === 'night' ? q.nightFadeUp : q.fadeUp;
+    anim(img, MARK_FRAMES[daypart], markIn[0], markIn[1] - markIn[0]);
+    rise(greeting, q.greeting);
     anim(lockup, exitFrames(0.3), q.exitStart, q.exitMove);
     fadeRoot(q.fadeStart, q.fadeMs);
     doneTimer = setTimeout(() => finish(false), q.fadeStart);
@@ -264,6 +311,8 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
     const w = WELCOME;
     lockup.classList.add('is-column');
     const greeting = await addGreeting();
+    if (ended) return;
+    playSky(w.sky);
     anim(img, [{ clipPath: WIPE_FROM }, { clipPath: WIPE_TO }], w.wipe[0], w.wipe[1] - w.wipe[0], 'linear');
     rise(greeting, w.greeting);
     anim(lockup, exitFrames(0.2), w.exitStart, w.exitMove);
@@ -274,6 +323,8 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
 
   // Full
   const f = FULL;
+  const { sky } = playSky(f.sky);
+  anim(sky, [{ opacity: 1 }, { opacity: 0 }], f.skyOut[0], f.skyOut[1] - f.skyOut[0], 'linear');
   const surfaces = themeSurfaces();
   const landing = getComputedStyle(root).getPropertyValue('--surface').trim() || surfaces[0];
   [...surfaces, landing].forEach((color, i) => {
@@ -309,7 +360,7 @@ async function play({ api, bus, slot }, kind, sendDone, remembered) {
     const profile = await readJson(api, 'profile.json');
     const p = document.createElement('p');
     p.className = 'intro-greeting';
-    p.textContent = greetingLine(profile && profile.name, new Date().getHours());
+    p.textContent = greetingLine(profile && profile.name, hour);
     lockup.append(p);
     return p;
   }

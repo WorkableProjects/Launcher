@@ -18,6 +18,45 @@ function button(label, cls, onClick) {
 }
 const errorText = (e) => String((e && e.message) || e).replace(/^\[[A-Z_]+\]\s*/, '');
 
+// Small stroke icon (feather-style), built with DOM calls.
+function icon(paths) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.75');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  for (const d of paths) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+  }
+  return svg;
+}
+const CHAT_ICON = ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'];
+
+// "now", "5m", "3h", "2d", then a short date.
+function relTime(iso) {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return 'now';
+  if (m < 60) return m + 'm';
+  if (m < 1440) return Math.floor(m / 60) + 'h';
+  if (m < 10080) return Math.floor(m / 1440) + 'd';
+  return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+const lastAt = (c) => {
+  const m = c.messages[c.messages.length - 1];
+  return (m && m.at) || c.createdAt;
+};
+
+const EXAMPLES = ['Summarise my notes', 'Explain this error', 'Draft a Discord announcement'];
+
 function loadCss() {
   if (document.querySelector('link[data-chat-css]')) return Promise.resolve();
   const link = document.createElement('link');
@@ -39,7 +78,7 @@ function renderBody(container, text, streaming) {
       const wrap = el('div', 'code-block');
       const bar = el('div', 'code-bar');
       bar.append(el('span', 'code-lang', b.lang || 'code'));
-      const copy = button('Copy', 'btn-small btn-ghost');
+      const copy = button('Copy', 'btn-ghost btn-sm');
       copy.setAttribute('aria-label', 'Copy code');
       copy.addEventListener('click', async () => {
         try {
@@ -266,10 +305,10 @@ export const tool = {
       app.replaceChildren();
       refs = {};
       if (!state.hasKey) {
-        app.classList.add('no-key');
+        app.className = 'chat no-key';
         app.append(renderKeyForm());
       } else {
-        app.classList.remove('no-key');
+        app.className = 'chat split';
         app.append(renderList(), renderMain(keep));
         if (hadFocus) focusComposer();
         scrollDown();
@@ -288,21 +327,22 @@ export const tool = {
     }
 
     function renderKeyForm() {
-      const box = el('section', 'key-form');
+      const box = el('section', 'card key-card');
       box.setAttribute('aria-labelledby', 'chat-key-h');
-      const h = el('h2', 'h2', 'AI Chat');
+      const h = el('h2', 'key-title', 'Connect Anthropic');
       h.id = 'chat-key-h';
-      box.append(h, el('p', 'lead', 'Add your Anthropic API key to start.'));
-      const row = el('div', 'row');
-      const input = el('input');
+      box.append(icon(CHAT_ICON), h, el('p', 'key-copy', 'Add your Anthropic API key to start.'));
+      const field = el('div', 'field');
+      const row = el('div', 'key-row');
+      const input = el('input', 'input');
       input.type = 'password';
       input.autocomplete = 'off';
       input.spellcheck = false;
       input.placeholder = 'sk-ant-...';
       input.setAttribute('aria-label', 'Anthropic API key');
       input.dataset.focus = 'key-input';
-      const save = button('Save key', '');
-      const note = el('p', 'note');
+      const save = button('Save key', 'btn-primary');
+      const note = el('p', 'key-error');
       note.setAttribute('role', 'status');
       note.textContent = state.keyError;
       const submit = async () => {
@@ -331,32 +371,34 @@ export const tool = {
         if (e.key === 'Enter') submit();
       });
       row.append(input, save);
-      const hint = el('p', 'note');
+      const hint = el('p', 'field-hint');
       hint.append('Stored in your Keychain. Get a key at ');
-      const a = el('a', null, 'console.anthropic.com');
+      const a = el('a', 'link', 'console.anthropic.com');
       a.href = 'https://console.anthropic.com';
       a.addEventListener('click', (e) => {
         e.preventDefault();
         api.app.openExternal('https://console.anthropic.com').catch(() => {});
       });
       hint.append(a, '.');
-      box.append(row, note, hint);
+      field.append(row, hint);
+      box.append(field, note);
       return box;
     }
 
     function renderList() {
-      const side = el('aside', 'list');
+      const side = el('aside', 'split-list');
       side.setAttribute('aria-label', 'Conversations');
       const top = el('div', 'list-top');
-      const nc = button('New chat', 'btn-small', newChat);
+      const nc = button('New chat', 'btn-secondary btn-block', newChat);
       nc.dataset.focus = 'new-chat';
       top.append(nc);
-      const ul = el('ul', 'convs');
+      const ul = el('ul', 'list convs');
       for (const c of state.convs) {
         const li = el('li');
-        const b = el('button', 'conv', c.title || 'Untitled');
+        const b = el('button', 'list-item');
         b.type = 'button';
-        b.title = c.title;
+        b.title = c.title || 'Untitled';
+        b.append(el('span', 'list-item-label', c.title || 'Untitled'), el('span', 'list-item-meta', relTime(lastAt(c))));
         if (c.id === state.id) b.setAttribute('aria-current', 'true');
         b.addEventListener('click', () => {
           if (state.stream) return;
@@ -370,12 +412,35 @@ export const tool = {
         li.append(b);
         ul.append(li);
       }
-      if (!state.convs.length) ul.append(el('li', 'empty', 'No chats yet.'));
+      const convs = ul;
+      if (!state.convs.length) {
+        convs.replaceChildren();
+        convs.classList.remove('list');
+        convs.append(el('li', 'convs-empty', 'No chats yet.'));
+      }
       const foot = el('div', 'list-foot');
+      const sel = el('select', 'select');
+      sel.setAttribute('aria-label', 'Model');
+      for (const [id, label] of modelOptions()) {
+        const o = el('option', null, label);
+        o.value = id;
+        sel.append(o);
+      }
+      const conv = current();
+      sel.value = conv ? conv.model || state.model : state.model;
+      sel.disabled = Boolean(state.stream);
+      sel.addEventListener('change', () => {
+        state.model = sel.value;
+        if (conv) {
+          conv.model = sel.value;
+          saveSoon();
+        }
+      });
+      foot.append(sel);
       if (state.confirm === 'key') {
         foot.append(el('span', 'note', 'Remove the saved key?'));
         const row = el('div', 'row');
-        const yes = button('Remove key', 'btn-small', async () => {
+        const yes = button('Remove key', 'btn-secondary btn-sm', async () => {
           try {
             await api.secrets.delete(KEY);
           } catch (e) {
@@ -386,7 +451,7 @@ export const tool = {
           refocus = ['remove-key', 'key-input'];
           render();
         });
-        const no = button('Cancel', 'btn-small btn-ghost', () => {
+        const no = button('Cancel', 'btn-ghost btn-sm', () => {
           state.confirm = null;
           refocus = ['remove-key'];
           render();
@@ -398,47 +463,31 @@ export const tool = {
         });
         queueMicrotask(() => no.isConnected && yes.focus());
       } else {
-        const rk = button('Remove key', 'btn-small btn-ghost', () => {
+        const rk = button('Remove key', 'btn-ghost btn-sm', () => {
           state.confirm = 'key';
           render();
         });
         rk.dataset.focus = 'remove-key';
-        foot.append(rk);
+        const actions = el('div', 'foot-actions');
+        actions.append(rk);
+        foot.append(actions);
       }
-      side.append(top, ul, foot);
+      side.append(top, convs, foot);
       return side;
     }
 
     function renderMain(keepText) {
-      const main = el('section', 'main');
+      const main = el('section', 'split-main');
       main.setAttribute('aria-label', 'Conversation');
       const conv = current();
 
-      const head = el('header', 'head');
-      const title = el('h2', 'h2', conv ? conv.title : 'New chat');
-      head.append(title);
-      const right = el('div', 'head-right');
-      const sel = el('select');
-      sel.setAttribute('aria-label', 'Model');
-      for (const [id, label] of modelOptions()) {
-        const o = el('option', null, label);
-        o.value = id;
-        sel.append(o);
-      }
-      sel.value = conv ? conv.model || state.model : state.model;
-      sel.disabled = Boolean(state.stream);
-      sel.addEventListener('change', () => {
-        state.model = sel.value;
-        if (conv) {
-          conv.model = sel.value;
-          saveSoon();
-        }
-      });
-      right.append(sel);
+      const head = el('header', 'split-head');
+      head.append(el('h2', 'head-title', conv ? conv.title : 'New chat'));
+      const right = el('div', 'head-actions');
       if (conv) {
         if (state.confirm === 'delete') {
           right.append(el('span', 'note', 'Delete this chat?'));
-          const del = button('Delete chat', 'btn-small', async () => {
+          const del = button('Delete chat', 'btn-danger btn-sm', async () => {
             state.convs = state.convs.filter((c) => c.id !== conv.id);
             state.id = null;
             state.confirm = null;
@@ -446,7 +495,7 @@ export const tool = {
             refocus = ['new-chat'];
             render();
           });
-          const cancel = button('Cancel', 'btn-small btn-ghost', () => {
+          const cancel = button('Cancel', 'btn-ghost btn-sm', () => {
             state.confirm = null;
             refocus = ['delete-chat'];
             render();
@@ -457,7 +506,7 @@ export const tool = {
           });
           queueMicrotask(() => cancel.isConnected && cancel.focus());
         } else {
-          const b = button('Delete chat', 'btn-small btn-ghost', () => {
+          const b = button('Delete chat', 'btn-ghost btn-sm', () => {
             state.confirm = 'delete';
             render();
           });
@@ -476,22 +525,41 @@ export const tool = {
         stick = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
       });
       refs.log = log;
+      const thread = el('div', 'thread');
       const msgs = conv ? conv.messages : [];
-      if (!msgs.length && !state.stream) log.append(el('p', 'empty-main', 'Ask something to start a chat.'));
-      for (const m of msgs) log.append(renderMessage(m.role, m.content, false));
+      const empty = !msgs.length && !state.stream;
+      if (empty) {
+        log.classList.add('is-empty');
+        const es = el('div', 'empty-state');
+        es.append(icon(CHAT_ICON), el('p', 'empty-state-title', 'Ask anything'), el('p', 'empty-state-desc', 'Ask something to start a chat.'));
+        const prompts = el('div', 'prompts');
+        for (const text of EXAMPLES) {
+          prompts.append(
+            button(text, 'btn-secondary btn-sm', () => {
+              if (!refs.input) return;
+              refs.input.value = text;
+              grow(refs.input);
+              refs.input.focus();
+            }),
+          );
+        }
+        es.append(prompts);
+        thread.append(es);
+      }
+      for (const m of msgs) thread.append(renderMessage(m.role, m.content, false));
       if (state.stream) {
         const node = renderMessage('assistant', state.stream.text, true);
         refs.streamBody = node.querySelector('.body');
-        log.append(node);
+        thread.append(node);
       }
       if (state.error) {
         const err = el('div', 'error');
         err.setAttribute('role', 'alert');
-        err.append(el('span', null, state.error));
+        err.append(el('span', 'dot'), el('span', null, state.error));
         if (state.retry) {
           const again = state.retry;
           err.append(
-            button('Try again', 'btn-small', () => {
+            button('Try again', 'btn-secondary btn-sm', () => {
               // The text may also sit in the composer after the failure; drop that copy.
               if (refs.input && refs.input.value.trim() === again.trim()) refs.input.value = '';
               state.draft = '';
@@ -499,12 +567,14 @@ export const tool = {
             }),
           );
         }
-        log.append(err);
+        thread.append(err);
       }
+      log.append(thread);
 
       const comp = el('form', 'composer');
-      const ta = el('textarea');
-      ta.rows = 2;
+      const box = el('div', 'composer-box');
+      const ta = el('textarea', 'textarea');
+      ta.rows = 1;
       ta.value = keepText || '';
       ta.setAttribute('aria-label', 'Message');
       ta.placeholder = state.online ? 'Message Claude' : 'You are offline.';
@@ -514,8 +584,10 @@ export const tool = {
         const v = ta.value.trim();
         if (!v || state.stream || !state.online) return;
         ta.value = '';
+        grow(ta);
         send(v);
       };
+      ta.addEventListener('input', () => grow(ta));
       ta.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
@@ -526,28 +598,40 @@ export const tool = {
         e.preventDefault();
         submit();
       });
-      const actions = el('div', 'composer-actions');
+      const row = el('div', 'composer-row');
+      const hint = el('span', 'composer-hint');
+      hint.append(el('kbd', 'kbd', '↵'), ' to send · ', el('kbd', 'kbd', '⇧↵'), ' for a new line');
       const status = el('span', 'note', state.online ? '' : 'You are offline.');
       status.setAttribute('role', 'status');
+      const actions = el('div', 'composer-actions');
       actions.append(status);
       if (state.stream) {
-        const stopBtn = button('Stop', 'btn-ghost', stop);
+        const stopBtn = button('Stop', 'btn-secondary btn-sm', stop);
         stopBtn.disabled = !state.stream.requestId;
         actions.append(stopBtn);
       } else {
-        const sendBtn = button('Send', '');
+        const sendBtn = button('Send', 'btn-primary btn-sm');
         sendBtn.type = 'submit';
         sendBtn.disabled = !state.online;
         actions.append(sendBtn);
       }
-      comp.append(ta, actions);
+      row.append(hint, actions);
+      box.append(ta, row);
+      comp.append(box);
       main.append(head, log, comp);
+      queueMicrotask(() => grow(ta));
       return main;
+    }
+
+    // Auto-growing composer: one line up to the CSS max-height (8 lines).
+    function grow(ta) {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
     }
 
     function renderMessage(role, text, streaming) {
       const m = el('article', 'msg ' + role);
-      m.append(el('h3', 'who', role === 'user' ? 'You' : 'Claude'));
+      m.append(el('h3', role === 'user' ? 'who sr-only' : 'who', role === 'user' ? 'You' : 'Claude'));
       const body = el('div', 'body');
       if (role === 'user') {
         const p = el('p', null, text);
