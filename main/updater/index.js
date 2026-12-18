@@ -146,7 +146,8 @@ function register(ctx) {
 
   const engine = createEngine({
     enabled,
-    currentVersion: app.getVersion(),
+    // A lettered rebuild (0.0.5-b) compares as its x.y.z, so 0.0.6 is still offered to it.
+    currentVersion: app.getVersion().replace(/-[a-z]$/i, ''),
     systemVersion: process.platform === 'darwin' ? process.getSystemVersion() : '99.0.0',
     feedUrl,
     urlPrefix,
