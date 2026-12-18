@@ -1,7 +1,8 @@
 {
   "name": "itz-workable-launcher",
   "productName": "Itz Workable Launcher",
-  "version": "0.0.6",
+  "version": "0.0.7",
+  "releaseTag": "v0.0.6.1",
   "private": true,
   "description": "Every WorkableProjects app in one macOS window.",
   "main": "main/index.js",

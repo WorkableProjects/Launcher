@@ -28,8 +28,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "${TAG#v}" != "$VERSION" ]; then
-            echo "Tag $TAG does not match package.json version $VERSION"
+          RELEASE_TAG="$(node -p "require('./package.json').releaseTag || 'v' + require('./package.json').version")"
+          if [ "$TAG" != "$RELEASE_TAG" ]; then
+            echo "Tag $TAG does not match package.json release tag $RELEASE_TAG (app version $VERSION)"
             exit 1
           fi
       - run: npm ci
@@ -68,12 +69,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        # A release made on GitHub first (Releases > Draft a new release) creates the tag and
-        # starts this run; then upload into it and keep its title, notes and pre-release flag.
+          SHA: ${{ github.sha }}
+        # A release made on GitHub first creates the tag and starts this run; upload into it,
+        # then publish it after the verified assets are present.
         run: |
           files=(dist/*-universal.dmg dist/*-universal-mac.zip dist/latest.json)
+          # Existing app versions validate downloads under /releases/download/v<manifest.version>/.
+          # Keep an updater-compatible prerelease alias while the visible release uses the requested
+          # tag v0.0.6.1 and app version 0.0.7.
+          update_tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$update_tag" >/dev/null 2>&1; then
+            gh release upload "$update_tag" "${files[@]}" --clobber
+          else
+            gh release create "$update_tag" "${files[@]}" --title "$update_tag (auto-update assets)" --notes "Compatibility assets for the in-app updater." --prerelease --target "$SHA"
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             gh release create "$TAG" "${files[@]}" --title "$TAG" --generate-notes
           fi
+          gh release edit "$TAG" --draft=false

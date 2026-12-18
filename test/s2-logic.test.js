@@ -208,3 +208,11 @@ test('locked apps are hidden from Home and dropped from an old cache', async () 
   assert.deepEqual(c.repos.map((r) => r.name), ['Zuno']);
   assert.deepEqual(c.unlinked, []);
 });
+
+test('ChemistryWorks appears in Home and survives cache restore when unlocked', async () => {
+  const { visibleRepos, buildCache, readCache } = await load('logic.js');
+  const apps = [repo({ name: 'ChemistryWorks' }), repo({ name: 'Zuno' })];
+  assert.deepEqual(visibleRepos(apps).map((r) => r.name), ['ChemistryWorks', 'Zuno']);
+  const cache = buildCache(apps, cfg(), new Date('2026-12-18T00:00:00Z'));
+  assert.deepEqual(readCache(cache).repos.map((r) => r.name), ['ChemistryWorks', 'Zuno']);
+});

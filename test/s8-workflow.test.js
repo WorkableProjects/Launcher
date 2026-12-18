@@ -50,6 +50,12 @@ test('workflow steps appear in the required order and every action is pinned to 
   // A release made on GitHub first must not fail the run: upload into it instead (S9).
   assert.match(rel, /gh release view "\$TAG"/);
   assert.match(rel, /gh release upload "\$TAG" .*--clobber/);
+  assert.match(rel, /auto-update assets/);
+  assert.match(rel, /--prerelease --target "\$SHA"/);
+  assert.match(rel, /gh release edit "\$TAG" --draft=false/);
+  const pkg = require('../package.json');
+  assert.equal(pkg.version, '0.0.7');
+  assert.equal(pkg.releaseTag, 'v0.0.6.1');
 });
 
 test('upload and release carry the DMG, the zip and latest.json', () => {

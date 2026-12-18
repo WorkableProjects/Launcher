@@ -145,12 +145,9 @@ function appPartition(repo) {
   return 'persist:app-' + slug;
 }
 
-// Apps closed in the Launcher (owner decision, 2026-12-18): Chemistry Works' Google sign-in does
-// not work inside an app tab yet. A locked app is hidden from Home, the sidebar, the palette, the
-// menu-bar and Dock menus, and main refuses to open, restore or navigate a tab to it. No code was
-// removed. There is deliberately no setting, menu item or environment variable that reopens it:
-// to reopen an app, remove its name here (an agent's code change, shipped in a new build).
-const LOCKED_APPS = Object.freeze(['ChemistryWorks']);
+// Apps temporarily closed in the Launcher. ChemistryWorks was locked while Google sign-in was
+// being repaired; Kay confirmed the fix, so it is available again. Keep the list for future locks.
+const LOCKED_APPS = Object.freeze([]);
 
 // Case, spaces and punctuation ignored: "Chemistry-Works" and "chemistryworks" are both locked.
 function lockKey(name) {
