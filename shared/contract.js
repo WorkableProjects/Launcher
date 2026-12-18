@@ -177,6 +177,16 @@ function isAuthPopup(url) {
   }
 }
 
+function isGoogleAuth(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    return u.protocol === 'https:' && (host === 'google.com' || host.endsWith('.google.com') || host === 'googleapis.com' || host.endsWith('.googleapis.com'));
+  } catch {
+    return false;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* IPC                                                                 */
 /* ------------------------------------------------------------------ */
@@ -415,6 +425,7 @@ const CONTRACT = Object.freeze({
   appPartition,
   ORG_HOSTS,
   AUTH_POPUP_HOSTS,
+  isGoogleAuth,
   isAllowedTabNavigation,
   isAuthPopup,
   BOOTSTRAP_CHANNEL,

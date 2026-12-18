@@ -149,6 +149,9 @@ test('window open: Google and Discord auth use a controlled popup, app urls load
 });
 test('popup navigation: sign-in site and the app are allowed, the rest leaves', () => {
   assert.equal(nav.decidePopupNavigation(C, 'https://discord.com/login', START), 'allow');
+  assert.equal(nav.decidePopupNavigation(C, 'https://www.google.com/signin/oauth', START), 'allow');
+  assert.equal(nav.decidePopupNavigation(C, 'https://oauth2.googleapis.com/token', START), 'allow');
+  assert.equal(nav.decidePopupNavigation(C, 'https://google.com.evil.test/', START), 'external');
   assert.equal(nav.decidePopupNavigation(C, 'https://chem.example.org/callback?code=1', START), 'allow');
   assert.equal(nav.decidePopupNavigation(C, 'https://evil.test/', START), 'external');
   assert.equal(nav.decidePopupNavigation(C, 'data:text/html,hi', START), 'block');
