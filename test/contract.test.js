@@ -11,7 +11,7 @@ const sections = Object.keys(C.SECTIONS);
 test('every channel is well formed', () => {
   for (const [name, s] of Object.entries(C.CHANNELS)) {
     assert.match(name, /^[a-z]+:[a-zA-Z]+$/, name);
-    assert.ok(['invoke', 'send', 'event'].includes(s.kind), name + ' kind');
+    assert.ok(['invoke', 'send', 'sync', 'event'].includes(s.kind), name + ' kind');
     assert.ok(['shell', 'tab'].includes(s.from), name + ' from');
     assert.ok(sections.includes(s.owner), name + ' owner');
     assert.ok(s.sig, name + ' sig');

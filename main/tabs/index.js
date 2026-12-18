@@ -7,6 +7,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const electron = require('electron');
 const model = require('./model');
 const nav = require('./nav');
@@ -194,6 +195,11 @@ function wire(tab, view, sess) {
     if (choice === 'same-tab') setImmediate(() => current() && !wc.isDestroyed() && wc.loadURL(url).catch(() => {}));
     else if (choice === 'external') electron.shell.openExternal(url);
     return { action: 'deny' };
+  });
+
+  wc.on('dom-ready', () => {
+    if (!current() || wc.isDestroyed()) return;
+    wc.executeJavaScript('window.prompt = (message, defaultValue) => window.__launcherPrompt(String(message || ""), String(defaultValue || ""));').catch(() => {});
   });
 
   wc.on('did-create-window', (child) => confinePopup(child.webContents, tab));
@@ -408,6 +414,18 @@ function crash(id) {
   if (wc) wc.forcefullyCrashRenderer();
 }
 
+function prompt(meta, args = {}) {
+  if (process.platform !== 'darwin') return null;
+  const text = (value) => String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]/g, ' ');
+  try {
+    const result = execFileSync('/usr/bin/osascript', ['-e', `display dialog "${text(args.message)}" default answer "${text(args.defaultValue)}" buttons {"Cancel", "OK"} default button "OK" cancel button "Cancel"`], { encoding: 'utf8', timeout: 120000 });
+    const match = result.match(/text returned:(.*)$/m);
+    return match ? match[1].trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- Module entry points ---------- */
 
 function register(context) {
@@ -423,6 +441,7 @@ function register(context) {
   ctx.handle('tabs:back', (meta, id) => back(id));
   ctx.handle('tabs:forward', (meta, id) => forward(id));
   ctx.handle('tabs:reload', (meta, id) => reload(id));
+  ctx.handle('tab:prompt', prompt);
   ctx.on('tabs:setContentBounds', (meta, rect) => setContentBounds(rect));
 
   // Inside the quit coordinator (S9) so the last write lands before the final store flush.

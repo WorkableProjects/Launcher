@@ -3,7 +3,10 @@
 'use strict';
 /* global window, document */
 
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, contextBridge } = require('electron');
+
+contextBridge.exposeInMainWorld('__launcherPrompt', (message, defaultValue = '') =>
+  ipcRenderer.sendSync('tab:prompt', { message: String(message || ''), defaultValue: String(defaultValue || '') }));
 
 // Keep in step with VAULT_TARGETS in shared/contract.js (a sandboxed preload cannot load that file).
 // test/s3-preload.test.js fails if the two lists differ.

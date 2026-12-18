@@ -139,7 +139,8 @@ test('navigation: other https hosts go to the browser, other schemes are blocked
   assert.equal(nav.decideNavigation(C, 'file:///etc/passwd', START), 'block');
   assert.equal(nav.decideNavigation(C, 'https://user:pw@chem.example.org/', START), 'external');
 });
-test('window open: discord is a popup, app urls load in the tab, others external or denied', () => {
+test('window open: Google auth stays in the tab; Discord is a popup, app urls load in the tab, others external or denied', () => {
+  assert.equal(nav.decideWindowOpen(C, 'https://accounts.google.com/o/oauth2/v2/auth?x=1', START), 'same-tab');
   assert.equal(nav.decideWindowOpen(C, 'https://discord.com/oauth2/authorize?x=1', START), 'popup');
   assert.equal(nav.decideWindowOpen(C, 'https://chem.example.org/next', START), 'same-tab');
   assert.equal(nav.decideWindowOpen(C, 'https://news.example.com/', START), 'external');

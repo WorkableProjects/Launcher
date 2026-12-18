@@ -15,8 +15,9 @@ test('preload/tab.js watches exactly the contract VAULT_TARGETS', () => {
   assert.deepEqual(norm(watched), norm(expected));
 });
 
-test('preload/tab.js exposes nothing to the page', () => {
+test('preload/tab.js exposes only the native prompt bridge to the page', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'preload', 'tab.js'), 'utf8').replace(/\/\/.*$/gm, '');
-  assert.doesNotMatch(src, /contextBridge/);
-  assert.doesNotMatch(src, /exposeInMainWorld/);
+  assert.match(src, /exposeInMainWorld\('__launcherPrompt'/);
+  assert.match(src, /sendSync\('tab:prompt'/);
+  assert.doesNotMatch(src, /exposeInMainWorld\('(?!__launcherPrompt)/);
 });

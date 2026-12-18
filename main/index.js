@@ -109,6 +109,18 @@ for (const [channel, spec] of Object.entries(C.CHANNELS)) {
         warn(channel, e.message);
       }
     });
+  } else if (spec.kind === 'sync') {
+    ipcMain.on(channel, (event, ...args) => {
+      try {
+        const meta = checkSender(channel, event);
+        const fn = handlers.get(channel);
+        if (!fn) throw err('NOT_IMPLEMENTED', channel);
+        event.returnValue = fn(meta, ...args);
+      } catch (e) {
+        event.returnValue = null;
+        warn(e.message);
+      }
+    });
   }
 }
 
@@ -152,7 +164,7 @@ function contextFor(section) {
     warn: (...a) => warn('[' + section + ']', ...a),
     // fn(meta, ...args). meta = { sender, role, tab }. Throw err-style messages: "[CODE] text".
     handle(channel, fn) {
-      own(channel, ['invoke']);
+      own(channel, ['invoke', 'sync']);
       handlers.set(channel, fn);
     },
     on(channel, fn) {

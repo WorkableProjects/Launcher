@@ -16,6 +16,9 @@ function decideNavigation(contract, url, startUrl) {
 //   'external'  default browser
 //   'deny'      nothing
 function decideWindowOpen(contract, url, startUrl) {
+  // Google Identity Services rejects OAuth inside embedded popup windows. Keep the
+  // authorization page in the app tab so the user can complete sign-in in-context.
+  if (contract.isGoogleAuth && contract.isGoogleAuth(url)) return 'same-tab';
   if (contract.isAuthPopup(url)) return 'popup';
   if (contract.isAllowedTabNavigation(url, startUrl)) return 'same-tab';
   return isHttps(url) ? 'external' : 'deny';

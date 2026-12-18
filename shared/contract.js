@@ -150,6 +150,16 @@ const ORG_HOSTS = Object.freeze(['workableprojects.github.io']);
 // Hosts that open in a controlled popup sharing the opener's partition:
 // Discord OAuth (Zuno) and Google Identity Services sign-in (Chemistry Works).
 const AUTH_POPUP_HOSTS = Object.freeze(['discord.com', 'discordapp.com', 'www.discord.com', 'accounts.google.com']);
+const GOOGLE_AUTH_HOSTS = Object.freeze(['accounts.google.com', 'gsi.google.com']);
+
+function isGoogleAuth(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && GOOGLE_AUTH_HOSTS.includes(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 // true if `url` may load inside a tab whose start URL was `startUrl`.
 // Anything else opens in the default browser.
@@ -165,7 +175,7 @@ function isAllowedTabNavigation(url, startUrl) {
   if (u.protocol !== 'https:') return false;
   if (u.username || u.password) return false;
   const host = u.hostname.toLowerCase();
-  return host === s.hostname.toLowerCase() || ORG_HOSTS.includes(host);
+  return host === s.hostname.toLowerCase() || ORG_HOSTS.includes(host) || isGoogleAuth(url);
 }
 
 function isAuthPopup(url) {
@@ -223,6 +233,7 @@ const CHANNELS = Object.freeze({
   'tabs:back': { kind: 'invoke', from: 'shell', owner: 'S1', sig: '(tabId) -> void' },
   'tabs:forward': { kind: 'invoke', from: 'shell', owner: 'S1', sig: '(tabId) -> void' },
   'tabs:reload': { kind: 'invoke', from: 'shell', owner: 'S1', sig: '(tabId) -> void' },
+  'tab:prompt': { kind: 'sync', from: 'tab', owner: 'S1', sig: '({ message, defaultValue }) -> string | null   // native prompt for embedded pages' },
   'tabs:setContentBounds': { kind: 'send', from: 'shell', owner: 'S1', sig: '({ x, y, width, height })   // CSS px of #view, sent by the shell' },
   'tabs:changed': { kind: 'event', from: 'shell', owner: 'S1', sig: '{ tabs: TabState[], activeId }' },
 
@@ -414,6 +425,7 @@ const CONTRACT = Object.freeze({
   appPartition,
   ORG_HOSTS,
   AUTH_POPUP_HOSTS,
+  isGoogleAuth,
   isAllowedTabNavigation,
   isAuthPopup,
   BOOTSTRAP_CHANNEL,
