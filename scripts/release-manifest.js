@@ -31,18 +31,12 @@ function artifactNames(productName, version) {
   return { dmg: base + '.dmg', zip: base + '-mac.zip' };
 }
 
-// The git tag for a package.json version: v + version, except a one-letter build suffix drops its
-// dash (0.0.5-b -> v0.0.5b, owner decision for the ChemistryWorks-lock rebuild of 0.0.5).
-function releaseTag(version) {
-  return 'v' + String(version).replace(/^(\d+\.\d+\.\d+)-([a-z])$/i, '$1$2');
-}
-
 function describe(distDir, name, version) {
   const file = path.join(distDir, name);
   if (!fs.existsSync(file)) throw new Error('missing build output: ' + file);
   return {
     name,
-    url: 'https://github.com/' + REPO + '/releases/download/' + releaseTag(version) + '/' + name,
+    url: 'https://github.com/' + REPO + '/releases/download/v' + version + '/' + name,
     sha256: sha256(file),
     size: fs.statSync(file).size,
   };
@@ -87,4 +81,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildManifest, artifactNames, releaseTag, sha256, MIN_SYSTEM, REPO };
+module.exports = { buildManifest, artifactNames, sha256, MIN_SYSTEM, REPO };

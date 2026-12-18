@@ -71,14 +71,3 @@ test('minimumSystemVersion agrees with electron-builder.yml', () => {
   const yml = require('js-yaml').load(fs.readFileSync(path.join(__dirname, '..', 'electron-builder.yml'), 'utf8'));
   assert.equal(yml.mac.minimumSystemVersion, MIN_SYSTEM);
 });
-
-test('a lettered rebuild maps to its tag: 0.0.5-b -> v0.0.5b', () => {
-  const { releaseTag } = require('../scripts/release-manifest');
-  assert.equal(releaseTag('0.0.5'), 'v0.0.5');
-  assert.equal(releaseTag('0.0.5-b'), 'v0.0.5b');
-  assert.equal(releaseTag('1.0.0-beta.1'), 'v1.0.0-beta.1');
-  const f = fixture('0.0.5-b');
-  const m = buildManifest({ packageJson: f.pkg, distDir: f.dist });
-  assert.equal(m.version, '0.0.5-b');
-  assert.equal(m.zip.url, 'https://github.com/WorkableProjects/Launcher/releases/download/v0.0.5b/Itz-Workable-Launcher-0.0.5-b-universal-mac.zip');
-});
