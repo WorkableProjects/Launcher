@@ -77,7 +77,7 @@ jobs:
           # Existing app versions validate downloads under /releases/download/v<manifest.version>/.
           # Keep an updater-compatible prerelease alias while the visible release uses the requested
           # tag v0.0.6.1 and app version 0.0.7.
-          update_tag="v$(node -p "require('./package.json').version")"
+          update_tag="v$(node -p "require('./dist/latest.json').version")"
           if gh release view "$update_tag" >/dev/null 2>&1; then
             gh release upload "$update_tag" "${files[@]}" --clobber
           else

@@ -52,6 +52,7 @@ test('workflow steps appear in the required order and every action is pinned to 
   assert.match(rel, /gh release upload "\$TAG" .*--clobber/);
   assert.match(rel, /auto-update assets/);
   assert.match(rel, /--prerelease --target "\$SHA"/);
+  assert.match(rel, /require\('\.\/dist\/latest\.json'\)\.version/);
   assert.match(rel, /gh release edit "\$TAG" --draft=false/);
   const pkg = require('../package.json');
   assert.equal(pkg.version, '0.0.7');
