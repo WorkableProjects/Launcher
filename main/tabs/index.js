@@ -188,7 +188,9 @@ function wire(tab, view, sess) {
           modal: false,
           width: POPUP.width,
           height: POPUP.height,
-          webPreferences: { session: sess, contextIsolation: true, nodeIntegration: false, sandbox: true },
+          // Electron 45 requires sandbox:false for native popups to share the opener
+          // process. Google Identity Services depends on that opener for its callback.
+          webPreferences: { session: sess, contextIsolation: true, nodeIntegration: false, sandbox: false },
         },
       };
     }
