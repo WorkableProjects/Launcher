@@ -6,6 +6,7 @@
 //   'external'  stop, open in the default browser (https only)
 //   'block'     stop, do nothing
 function decideNavigation(contract, url, startUrl) {
+  if (isLocked(contract, url)) return 'external';
   if (contract.isAllowedTabNavigation(url, startUrl)) return 'allow';
   return isHttps(url) ? 'external' : 'block';
 }
@@ -16,6 +17,7 @@ function decideNavigation(contract, url, startUrl) {
 //   'external'  default browser
 //   'deny'      nothing
 function decideWindowOpen(contract, url, startUrl) {
+  if (isLocked(contract, url)) return 'external';
   if (contract.isGoogleAuth && contract.isGoogleAuth(url)) return 'popup';
   if (contract.isAuthPopup(url)) return 'popup';
   if (contract.isAllowedTabNavigation(url, startUrl)) return 'same-tab';
@@ -24,8 +26,14 @@ function decideWindowOpen(contract, url, startUrl) {
 
 // Navigation inside an auth popup: the sign-in site itself, or back to the app (the OAuth redirect).
 function decidePopupNavigation(contract, url, startUrl) {
+  if (isLocked(contract, url)) return 'external';
   if (contract.isAuthPopup(url) || (contract.isGoogleAuth && contract.isGoogleAuth(url)) || contract.isAllowedTabNavigation(url, startUrl)) return 'allow';
   return isHttps(url) ? 'external' : 'block';
+}
+
+// A locked app's site never loads in the Launcher; its website opens in the default browser.
+function isLocked(contract, url) {
+  return !!(contract.isLockedUrl && contract.isLockedUrl(url));
 }
 
 function isHttps(url) {

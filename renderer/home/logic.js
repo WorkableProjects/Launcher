@@ -154,12 +154,23 @@ export function logoFor(name, config = defaultConfig) {
   return null;
 }
 
-// Hides private repos, forks and archived repos when the config says so, and GitHub's special
-// repos whose names start with a dot (.github is the org profile, not an app; owner decision).
+// Apps closed in the Launcher: shared/contract.js LOCKED_APPS (window.LAUNCHER_CONTRACT in the
+// shell). config.lockedApps, when given, wins (tests). Names compare like logoFor's.
+export function lockedNames(config = defaultConfig) {
+  const c = globalThis.LAUNCHER_CONTRACT;
+  const list = Array.isArray(config && config.lockedApps) ? config.lockedApps : c && Array.isArray(c.LOCKED_APPS) ? c.LOCKED_APPS : [];
+  return new Set(list.map(norm));
+}
+
+// Hides private repos, forks and archived repos when the config says so, GitHub's special
+// repos whose names start with a dot (.github is the org profile, not an app; owner decision),
+// and locked apps (contract LOCKED_APPS).
 export function visibleRepos(list, config = defaultConfig) {
+  const locked = lockedNames(config);
   return list.filter(
     (r) =>
       !r.private &&
+      !locked.has(norm(r.name)) &&
       !(config.hideForks && r.fork) &&
       !(config.hideArchived && r.archived) &&
       !(config.hideDotRepos !== false && String(r.name || '').startsWith('.')),
@@ -192,10 +203,12 @@ export function buildCache(list, config = defaultConfig, now = new Date()) {
 }
 
 // Returns { fetchedAt, repos, unlinked } from a stored file, or null when it is not usable.
-export function readCache(file) {
+// A cache written before an app was locked still drops it.
+export function readCache(file, config = defaultConfig) {
   if (!file || file.v !== 1 || !Array.isArray(file.repos)) return null;
-  const repos = file.repos.filter((r) => r && typeof r.name === 'string' && typeof r.url === 'string');
-  const unlinked = Array.isArray(file.unlinked) ? file.unlinked.filter((r) => r && typeof r.name === 'string') : [];
+  const locked = lockedNames(config);
+  const repos = file.repos.filter((r) => r && typeof r.name === 'string' && typeof r.url === 'string' && !locked.has(norm(r.name)));
+  const unlinked = Array.isArray(file.unlinked) ? file.unlinked.filter((r) => r && typeof r.name === 'string' && !locked.has(norm(r.name))) : [];
   return { fetchedAt: file.fetchedAt || null, repos, unlinked };
 }
 

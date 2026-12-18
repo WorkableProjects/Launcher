@@ -3,6 +3,8 @@
 // Tab (model side): { id, repo, url, startUrl, ...runtime fields added by index.js }
 'use strict';
 
+const { isLockedApp, isLockedUrl } = require('../../shared/contract');
+
 const HOME = 'home';
 
 function err(code, msg) {
@@ -44,6 +46,8 @@ function restore(saved) {
   for (const t of list) {
     if (!t || typeof t.id !== 'string' || typeof t.repo !== 'string' || !/[a-z0-9]/i.test(t.repo)) continue;
     if (!isHttps(t.url) || seen.has(t.id)) continue;
+    // A locked app's saved tab is dropped, not reopened (contract LOCKED_APPS).
+    if (isLockedApp(t.repo) || isLockedUrl(t.url) || isLockedUrl(t.startUrl)) continue;
     seen.add(t.id);
     const m = /^t(\d+)$/.exec(t.id);
     if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
@@ -71,6 +75,8 @@ function openOrReuse(state, { repo, url }) {
   // A repo name needs at least one letter or digit, or its partition name would be empty (S9).
   if (typeof repo !== 'string' || !/[a-z0-9]/i.test(repo)) throw err('INVALID', 'repo required');
   if (!isHttps(url)) throw err('INVALID', 'url must be https');
+  // Locked apps cannot be opened from anywhere in the app (contract LOCKED_APPS).
+  if (isLockedApp(repo) || isLockedUrl(url)) throw err('LOCKED', repo + ' is closed in the Launcher');
   const existing = state.tabs.find((t) => t.repo === repo);
   if (existing) {
     state.activeId = existing.id;

@@ -262,3 +262,26 @@ test('repo names without a letter or digit are refused (S9)', () => {
   assert.throws(() => model.openOrReuse(s, { repo: '--', url: 'https://a.example/' }), /INVALID/);
   assert.equal(model.restore({ tabs: [{ id: 't1', repo: '__', url: 'https://a.example/' }] }).tabs.length, 0);
 });
+
+test('locked apps (contract LOCKED_APPS): ChemistryWorks cannot be opened, restored or navigated to', () => {
+  assert.ok(C.LOCKED_APPS.includes('ChemistryWorks'));
+  assert.ok(C.isLockedApp('ChemistryWorks') && C.isLockedApp('chemistry-works'));
+  assert.equal(C.isLockedApp('Zuno'), false);
+  assert.ok(C.isLockedUrl('https://workableprojects.github.io/ChemistryWorks/#/admin'));
+  assert.equal(C.isLockedUrl('https://workableprojects.github.io/Zuno/'), false);
+  assert.equal(C.isLockedUrl('https://example.com/ChemistryWorks/'), false);
+
+  const s = model.createState();
+  assert.throws(() => model.openOrReuse(s, { repo: 'ChemistryWorks', url: U('ChemistryWorks') }), /LOCKED/);
+  assert.throws(() => model.openOrReuse(s, { repo: 'Other', url: U('ChemistryWorks') }), /LOCKED/);
+  assert.equal(s.tabs.length, 0);
+
+  const r = model.restore({ v: 1, tabs: [{ id: 't1', repo: 'ChemistryWorks', url: U('ChemistryWorks') }, { id: 't2', repo: 'Zuno', url: U('Zuno') }], activeId: 't1' });
+  assert.deepEqual(ids(r), ['t2']);
+  assert.equal(r.activeId, 'home');
+
+  assert.equal(nav.decideNavigation(C, U('ChemistryWorks'), U('Zuno')), 'external');
+  assert.equal(nav.decideWindowOpen(C, U('ChemistryWorks'), U('Zuno')), 'external');
+  assert.equal(nav.decidePopupNavigation(C, U('ChemistryWorks'), U('Zuno')), 'external');
+  assert.equal(nav.decideNavigation(C, U('Zuno') + 'x', U('Zuno')), 'allow');
+});

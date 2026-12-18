@@ -145,6 +145,35 @@ function appPartition(repo) {
   return 'persist:app-' + slug;
 }
 
+// Apps closed in the Launcher (owner decision, 2026-12-18): Chemistry Works' Google sign-in does
+// not work inside an app tab yet. A locked app is hidden from Home, the sidebar, the palette, the
+// menu-bar and Dock menus, and main refuses to open, restore or navigate a tab to it. No code was
+// removed. There is deliberately no setting, menu item or environment variable that reopens it:
+// to reopen an app, remove its name here (an agent's code change, shipped in a new build).
+const LOCKED_APPS = Object.freeze(['ChemistryWorks']);
+
+// Case, spaces and punctuation ignored: "Chemistry-Works" and "chemistryworks" are both locked.
+function lockKey(name) {
+  return String(name).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function isLockedApp(name) {
+  if (typeof name !== 'string') return false;
+  const key = lockKey(name);
+  return !!key && LOCKED_APPS.some((n) => lockKey(n) === key);
+}
+
+// true for a locked app's site on the org host (https://workableprojects.github.io/<App>/...).
+function isLockedUrl(url) {
+  try {
+    const u = new URL(url);
+    if (!ORG_HOSTS.includes(u.hostname.toLowerCase())) return false;
+    return isLockedApp(decodeURIComponent(u.pathname.split('/')[1] || ''));
+  } catch {
+    return false;
+  }
+}
+
 // Hosts every app tab may navigate to, in addition to the tab's own start host.
 const ORG_HOSTS = Object.freeze(['workableprojects.github.io']);
 // Hosts that open in a controlled popup sharing the opener's partition:
@@ -424,6 +453,9 @@ const CONTRACT = Object.freeze({
   repoSlug,
   appPartition,
   ORG_HOSTS,
+  LOCKED_APPS,
+  isLockedApp,
+  isLockedUrl,
   AUTH_POPUP_HOSTS,
   isGoogleAuth,
   isAllowedTabNavigation,

@@ -58,6 +58,8 @@ function register(ctx) {
     try {
       const cache = ctx.store.read('repo-cache.json');
       repos = cache && Array.isArray(cache.repos) ? cache.repos : [];
+      // A cache written before an app was locked still drops it (contract LOCKED_APPS).
+      repos = repos.filter((r) => !(r && ctx.contract.isLockedApp(r.name)));
     } catch (e) {
       ctx.warn('tray: repo-cache unreadable', e.message);
     }

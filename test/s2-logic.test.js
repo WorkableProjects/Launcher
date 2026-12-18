@@ -198,3 +198,13 @@ test('status cache lookup and tooltip text', async () => {
   assert.equal(agoShort('2026-03-01T11:59:50Z', now), 'just now');
   assert.equal(agoShort('garbage', now), '');
 });
+
+test('locked apps are hidden from Home and dropped from an old cache', async () => {
+  const { visibleRepos, readCache } = await load('logic.js');
+  const locked = cfg({ lockedApps: ['ChemistryWorks'] });
+  assert.deepEqual(visibleRepos([repo({ name: 'ChemistryWorks' }), repo({ name: 'Zuno' })], locked).map((r) => r.name), ['Zuno']);
+  const file = { v: 1, fetchedAt: null, repos: [{ name: 'ChemistryWorks', url: 'https://c.test/' }, { name: 'Zuno', url: 'https://z.test/' }], unlinked: [{ name: 'Chemistry-Works' }] };
+  const c = readCache(file, locked);
+  assert.deepEqual(c.repos.map((r) => r.name), ['Zuno']);
+  assert.deepEqual(c.unlinked, []);
+});
